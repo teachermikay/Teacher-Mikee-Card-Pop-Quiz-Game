@@ -1090,19 +1090,30 @@
     <div class="mt-3 rounded-2xl bg-slate-950/65 border-2 border-indigo-400/35 p-3 shrink-0">
       <div id="mr-q-meta" class="font-num text-[11px] font-bold text-amber-300 mb-1">Waiting for host game…</div>
       <div id="mr-q-prompt" class="text-sm font-bold text-white leading-snug">Open CardPop on your smartboard and tap PLAY!</div>
-      <div id="mr-lock-count" class="font-num text-xs text-emerald-300 mt-1.5">Locked: 0</div>
+      <div class="flex items-center justify-between gap-2 mt-1.5">
+        <div id="mr-lock-count" class="font-num text-xs text-emerald-300">Locked: 0</div>
+        <div class="grid grid-cols-4 gap-1 font-num text-[10px] font-extrabold">
+          <span id="mr-cnt-a" class="px-1.5 py-0.5 rounded bg-red-600/80 text-white">A:0</span>
+          <span id="mr-cnt-b" class="px-1.5 py-0.5 rounded bg-blue-600/80 text-white">B:0</span>
+          <span id="mr-cnt-c" class="px-1.5 py-0.5 rounded bg-yellow-400/90 text-slate-950">C:0</span>
+          <span id="mr-cnt-d" class="px-1.5 py-0.5 rounded bg-green-600/80 text-white">D:0</span>
+        </div>
+      </div>
     </div>
-    <button id="mr-btn-scan" class="mt-3 w-full btn-arcade bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white border-pink-900 py-4 text-lg font-title tracking-wide flex items-center justify-center gap-2 shrink-0 shadow-xl">
+    <button id="mr-btn-scan" class="mt-3 w-full btn-arcade bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white border-pink-900 py-3.5 text-base font-title tracking-wide flex items-center justify-center gap-2 shrink-0 shadow-xl">
       📷 SCAN CARDS LIVE <span class="font-zh text-sm font-bold opacity-95">/ 即時掃描</span>
     </button>
-    <div class="grid grid-cols-2 gap-2.5 mt-2.5 shrink-0">
-      <button id="mr-btn-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 py-4 text-base font-zh">✨ Reveal<br><span class="text-xs">揭曉</span></button>
-      <button id="mr-btn-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-4 text-base font-zh">⏭ Next<br><span class="text-xs">下一題</span></button>
-      <button id="mr-btn-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-3.5 text-sm font-zh">🎵 Learn / 學習</button>
-      <button id="mr-btn-read" class="btn-arcade bg-sky-500 text-white border-sky-800 py-3.5 text-sm font-zh">🔊 Read / 朗讀</button>
-      <button id="mr-btn-demo" class="btn-arcade bg-purple-500 text-white border-purple-800 py-3 text-sm font-zh">🎭 Demo Scans</button>
-      <button id="mr-btn-end" class="btn-arcade bg-rose-500 text-white border-rose-800 py-3 text-sm font-zh">⏹ End / 結束</button>
+    <div class="grid grid-cols-2 gap-2 mt-2.5 shrink-0">
+      <button id="mr-btn-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 py-3.5 text-base font-zh">✨ Reveal<br><span class="text-xs">揭曉</span></button>
+      <button id="mr-btn-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-3.5 text-base font-zh">⏭ Next<br><span class="text-xs">下一題</span></button>
+      <button id="mr-btn-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-3 text-sm font-zh">🎵 Learn / 學習</button>
+      <button id="mr-btn-read" class="btn-arcade bg-sky-500 text-white border-sky-800 py-3 text-sm font-zh">🔊 Read / 朗讀</button>
+      <button id="mr-btn-freeze" class="btn-arcade bg-indigo-500 text-white border-indigo-800 py-2.5 text-xs font-zh">⏸ Freeze / 暫停</button>
+      <button id="mr-btn-lucky" class="btn-arcade bg-purple-500 text-white border-purple-800 py-2.5 text-xs font-zh">🎲 Lucky Pick</button>
+      <button id="mr-btn-reset-q" class="btn-arcade bg-orange-500 text-white border-orange-800 py-2.5 text-xs font-zh">🔓 Reset Q / 重置</button>
+      <button id="mr-btn-end" class="btn-arcade bg-rose-500 text-white border-rose-800 py-2.5 text-xs font-zh">⏹ End / 結束</button>
     </div>
+    <button id="mr-btn-demo" class="mt-2 w-full btn-arcade bg-slate-800 text-cyan-200 border-slate-950 py-2 text-xs font-zh shrink-0">🎭 Demo Scans (Test All)</button>
     <div class="mt-4 pt-3 border-t border-indigo-400/20 flex-1 min-h-0 flex flex-col">
       <div class="text-xs font-bold text-indigo-200 mb-2">Tap to record a card answer / 手動輸入卡片答案:</div>
       <div class="flex items-center gap-2 mb-2">
@@ -3209,15 +3220,26 @@
     // =========================================================================
     // 11. PRINTABLE A4 ARUCO-STYLE CARDS & MASCOT GALLERY
     // =========================================================================
-    function arucoGridSVG(cardNum, size = 340) {
-      // Deterministic 5x5 high-contrast unique pattern with solid black border (ArUco style)
-      const cells = [];
+    function getCardGrid5x5(cardNum) {
+      // Single source of truth for BOTH printed cards & live camera scanner!
+      // Matches the exact formula used by existing printed PDF cards (40/40 unique, min Hamming=4)
+      const grid = Array.from({ length: 5 }, () => Array(5).fill(0));
       let seed = cardNum * 2654435761;
       for (let r = 0; r < 5; r++) {
         for (let c = 0; c < 5; c++) {
           seed = (seed * 1664525 + 1013904223) >>> 0;
-          const isWhite = (r === 0 && c === 0) ? true : (r === 4 && c === 4) ? false : ((seed >> 24) & 1) === 1;
-          if (isWhite) cells.push(`<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#ffffff"/>`);
+          grid[r][c] = (r === 0 && c === 0) ? 1 : (r === 4 && c === 4) ? 0 : (((seed >> 24) & 1) === 1 ? 1 : 0);
+        }
+      }
+      return grid;
+    }
+
+    function arucoGridSVG(cardNum, size = 340) {
+      const grid = getCardGrid5x5(cardNum);
+      const cells = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          if (grid[r][c]) cells.push(`<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#ffffff"/>`);
         }
       }
       return `<svg width="${size}" height="${size}" viewBox="0 0 7 7" shape-rendering="crispEdges">
@@ -3328,7 +3350,7 @@
       $("nav-cards").onclick = () => { AudioEngine.click(); switchView("cards"); };
       $("nav-mascots").onclick = () => { AudioEngine.click(); switchView("mascots"); };
 
-      $("btn-toggle-remote").onclick = () => { AudioEngine.click(); $("remote-drawer").classList.toggle("hidden"); };
+      $("btn-toggle-remote").onclick = () => { AudioEngine.click(); openConnectRemoteModal(); };
       $("btn-close-remote").onclick = () => { $("remote-drawer").classList.add("hidden"); };
       $("btn-quick-demo-votes").onclick = () => { simScanWave(40); };
       $("btn-sim-wave").onclick = () => simScanWave(10);
@@ -3536,8 +3558,11 @@
       const q = s.questions[s.qIdx] || {};
       const active = getActiveStudents();
       const lockedCount = active.filter(st => !!s.locked[st.card]).length;
+      const counts = { A: 0, B: 0, C: 0, D: 0 };
+      active.forEach(st => { const o = s.locked[st.card]; if (o && counts[o] !== undefined) counts[o]++; });
       return {
         active: true,
+        ended: false,
         roomCode: state.roomCode,
         mode: s.mode,
         qIdx: s.qIdx,
@@ -3545,9 +3570,11 @@
         prompt: q.prompt || "",
         revealed: !!s.revealed,
         learning: !!s.learning,
+        frozen: !!s.frozen,
         lockedCount,
         totalActive: active.length,
         playerCount: state.playerCount || 20,
+        counts,
         correctOpt: q.correct || q.answer || null
       };
     }
@@ -3574,9 +3601,12 @@
         if (cmd === "reveal" && state.session && !state.session.revealed) { revealAnswer(); setTimeout(broadcastRoomState, 400); }
         else if (cmd === "next" && state.session) { nextQuestion(); setTimeout(broadcastRoomState, 200); }
         else if (cmd === "learn" && state.session) { toggleLearnMode(); broadcastRoomState(); }
-        else if (cmd === "read" && state.session) speakCurrentQuestion();
+        else if (cmd === "read" && state.session) { const b = $("btn-live-tts"); if (b) b.click(); }
+        else if (cmd === "freeze" && state.session) { const b = $("btn-remote-freeze"); if (b) b.click(); broadcastRoomState(); }
+        else if (cmd === "lucky" && state.session) { if (typeof openLuckyPick === "function") openLuckyPick(); }
+        else if (cmd === "reset_q" && state.session) { const b = $("btn-remote-reset-q"); if (b) b.click(); setTimeout(broadcastRoomState, 200); }
         else if (cmd === "demo" && state.session) { simScanWave(40); setTimeout(broadcastRoomState, 250); }
-        else if (cmd === "end" && state.session) openEndConfirmModal();
+        else if (cmd === "end" && state.session) { if (typeof confirmEndGame === "function") confirmEndGame(); }
         else if (cmd === "lock" && state.session && payload.card && payload.opt) {
           lockCard(Number(payload.card), String(payload.opt), true);
           broadcastRoomState();
@@ -3622,14 +3652,23 @@
       }
       if (!$("mr-q-meta")) return;
       if (!p.active) {
-        $("mr-q-meta").textContent = "Waiting for host game…";
-        $("mr-q-prompt").textContent = "Tap PLAY! on your smartboard to begin.";
+        if (typeof stopLiveCardScanner === "function") stopLiveCardScanner();
+        if (typeof scResetForNewQuestion === "function") scResetForNewQuestion();
+        $("mr-q-meta").textContent = p.ended ? "🏁 Game Ended / 遊戲已結束" : "Waiting for host game…";
+        $("mr-q-prompt").textContent = p.ended ? "Check the Podium on your smartboard! Tap PLAY! to start a new game." : "Tap PLAY! on your smartboard to begin.";
         $("mr-lock-count").textContent = `Ready · ${p.playerCount || 20} cards`;
+        ["a","b","c","d"].forEach(k => { if ($("mr-cnt-" + k)) $("mr-cnt-" + k).textContent = `${k.toUpperCase()}:0`; });
         return;
       }
-      $("mr-q-meta").textContent = `Q${(p.qIdx || 0) + 1} / ${p.totalQs || 1} · ${(p.mode || "").toUpperCase()}${p.learning ? " · PAUSED" : (p.revealed ? " · REVEALED" : "")}`;
+      $("mr-q-meta").textContent = `Q${(p.qIdx || 0) + 1} / ${p.totalQs || 1} · ${(p.mode || "").toUpperCase()}${p.frozen ? " · FROZEN" : ""}${p.learning ? " · PAUSED" : (p.revealed ? " · REVEALED" : "")}`;
       $("mr-q-prompt").textContent = p.prompt || "";
       $("mr-lock-count").textContent = `Locked: ${p.lockedCount || 0} / ${p.totalActive || 0}`;
+      if (p.counts) {
+        ["A","B","C","D"].forEach(L => {
+          const el = $("mr-cnt-" + L.toLowerCase());
+          if (el) el.textContent = `${L}:${p.counts[L] || 0}`;
+        });
+      }
     }
 
     function enterMobileRemoteMode(code) {
@@ -3648,6 +3687,9 @@
       $("mr-btn-next").onclick = () => sendRemoteCmd("next");
       $("mr-btn-learn").onclick = () => sendRemoteCmd("learn");
       $("mr-btn-read").onclick = () => sendRemoteCmd("read");
+      if ($("mr-btn-freeze")) $("mr-btn-freeze").onclick = () => sendRemoteCmd("freeze");
+      if ($("mr-btn-lucky")) $("mr-btn-lucky").onclick = () => sendRemoteCmd("lucky");
+      if ($("mr-btn-reset-q")) $("mr-btn-reset-q").onclick = () => { scResetForNewQuestion(); sendRemoteCmd("reset_q"); };
       $("mr-btn-demo").onclick = () => sendRemoteCmd("demo");
       $("mr-btn-end").onclick = () => sendRemoteCmd("end");
       document.querySelectorAll(".mr-opt-btn").forEach(btn => {
@@ -3673,14 +3715,7 @@
       if (cardPatterns) return cardPatterns;
       cardPatterns = [];
       for (let num = 1; num <= 40; num++) {
-        let grid = Array.from({ length: 5 }, () => Array(5).fill(0));
-        let seed = Math.imul(num, 2654435761) >>> 0;
-        for (let r = 0; r < 5; r++) {
-          for (let c = 0; c < 5; c++) {
-            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-            grid[r][c] = (r === 0 && c === 0) ? 1 : (r === 4 && c === 4) ? 0 : (((seed >>> 24) & 1) === 1 ? 1 : 0);
-          }
-        }
+        let grid = getCardGrid5x5(num);
         for (let rot = 0; rot < 4; rot++) {
           let bits = 0;
           for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (grid[r][c]) bits |= (1 << (r * 5 + c));
@@ -3917,13 +3952,16 @@
 
         const hits = detectMarkersInFrame(sw, sh);
         hits.forEach(h => {
-          scTrackMap.set(h.card, h);
-          const prevOpt = scSentMap.get(h.card);
-          if (prevOpt !== h.opt) {
+          const lockedOpt = scSentMap.get(h.card);
+          if (lockedOpt) {
+            // Strict Answer Lock: keep the ORIGINAL locked answer & never overwrite on tilt/re-scan!
+            scTrackMap.set(h.card, { ...h, opt: lockedOpt, locked: true, seenAt: now });
+          } else {
             scSentMap.set(h.card, h.opt);
+            scTrackMap.set(h.card, { ...h, locked: true, seenAt: now });
             sendRemoteCmd("lock", { card: h.card, opt: h.opt });
             const maxP = remoteSnap.totalActive || remoteSnap.playerCount || 20;
-            $("sc-status-text").textContent = h.card > maxP ? `Found #${String(h.card).padStart(2, "0")} (outside ${maxP}-player game!)` : `Scanned #${String(h.card).padStart(2, "0")} → ${h.opt}`;
+            $("sc-status-text").textContent = h.card > maxP ? `Found #${String(h.card).padStart(2, "0")} (outside ${maxP}-player game!)` : `Locked 🔒 #${String(h.card).padStart(2, "0")} → ${h.opt}`;
             if ($("sc-count-pill")) $("sc-count-pill").textContent = `${Math.max(scSentMap.size, remoteSnap.lockedCount || 0)} / ${remoteSnap.totalActive || remoteSnap.playerCount || 20} Scanned`;
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
             try { AudioEngine.lockPop(); } catch (e) {}
@@ -3963,7 +4001,7 @@
           // Floating pill badge + Green/Red status dot
           const cx = offX + tr.cx * drawW;
           const cy = offY + tr.cy * drawH;
-          const label = `#${String(tr.card).padStart(2, "0")} · ${tr.opt}`;
+          const label = `${tr.locked ? "🔒 " : ""}#${String(tr.card).padStart(2, "0")} · ${tr.opt}`;
           ctx.font = "800 15px Fredoka, sans-serif";
           const tw = ctx.measureText(label).width;
           const pw = tw + 34, ph = 28;
@@ -3999,6 +4037,13 @@
       const res = _origLockCard(cardNum, opt, silent);
       if (res) broadcastRoomState();
       return res;
+    };
+    const _origFinishSession = finishSession;
+    finishSession = function() {
+      _origFinishSession();
+      if (sbChannel && !isRemoteClient) {
+        sbChannel.send({ type: "broadcast", event: "room_state", payload: { active: false, ended: true, roomCode: state.roomCode, playerCount: state.playerCount || 20 } }).catch(() => {});
+      }
     };
     const _origStartSession = startSession;
     startSession = function() {
