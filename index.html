@@ -545,6 +545,8 @@
     }
 
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 </head>
 <body data-phase="lobby">
   <!-- LIVE MOVING BACKGROUND -->
@@ -577,8 +579,8 @@
         <div id="hud-q-pill" class="hidden items-center gap-1 bg-amber-400 text-slate-900 border-2 border-slate-900 rounded-full px-2.5 py-1 text-xs sm:text-sm font-num font-bold shrink-0">
           ⭐ <span id="hud-q-text">Q 1/5</span>
         </div>
-        <span class="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/40 text-emerald-300 shrink-0">
-          DEMO · LOCAL
+        <span class="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-amber-200 shrink-0" id="cloud-status-pill">
+          CONNECTING…
         </span>
       </div>
 
@@ -1057,6 +1059,43 @@
 
   <!-- TOAST -->
   <div id="toast-wrap" class="fixed left-1/2 -translate-x-1/2 top-16 z-50 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+  <!-- MOBILE STANDALONE REMOTE VIEW (OPENED VIA #remote=ROOMCODE QR SCAN) -->
+  <div id="mobile-remote-view" class="hidden fixed inset-0 z-[90] bg-gradient-to-b from-[#111330] via-[#171942] to-[#0d0f24] text-white flex flex-col p-4 overflow-y-auto">
+    <div class="flex items-center justify-between gap-2 pb-3 border-b border-indigo-400/25 shrink-0">
+      <div>
+        <div class="font-title text-lg text-amber-300 tracking-wide">📱 CardPop Remote</div>
+        <div id="mr-room-badge" class="font-num text-xs font-bold text-cyan-200">ROOM ----</div>
+      </div>
+      <span id="mr-sync-dot" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-300/50 text-amber-200">CONNECTING…</span>
+    </div>
+    <div class="mt-3 rounded-2xl bg-slate-950/65 border-2 border-indigo-400/35 p-3 shrink-0">
+      <div id="mr-q-meta" class="font-num text-[11px] font-bold text-amber-300 mb-1">Waiting for host game…</div>
+      <div id="mr-q-prompt" class="text-sm font-bold text-white leading-snug">Open CardPop on your smartboard and tap PLAY!</div>
+      <div id="mr-lock-count" class="font-num text-xs text-emerald-300 mt-1.5">Locked: 0</div>
+    </div>
+    <div class="grid grid-cols-2 gap-2.5 mt-3 shrink-0">
+      <button id="mr-btn-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 py-4 text-base font-zh">✨ Reveal<br><span class="text-xs">揭曉</span></button>
+      <button id="mr-btn-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-4 text-base font-zh">⏭ Next<br><span class="text-xs">下一題</span></button>
+      <button id="mr-btn-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-3.5 text-sm font-zh">🎵 Learn / 學習</button>
+      <button id="mr-btn-read" class="btn-arcade bg-sky-500 text-white border-sky-800 py-3.5 text-sm font-zh">🔊 Read / 朗讀</button>
+      <button id="mr-btn-demo" class="btn-arcade bg-purple-500 text-white border-purple-800 py-3 text-sm font-zh">🎭 Demo Scans</button>
+      <button id="mr-btn-end" class="btn-arcade bg-rose-500 text-white border-rose-800 py-3 text-sm font-zh">⏹ End / 結束</button>
+    </div>
+    <div class="mt-4 pt-3 border-t border-indigo-400/20 flex-1 min-h-0 flex flex-col">
+      <div class="text-xs font-bold text-indigo-200 mb-2">Tap to record a card answer / 手動輸入卡片答案:</div>
+      <div class="flex items-center gap-2 mb-2">
+        <select id="mr-card-num" class="bg-slate-900 border-2 border-indigo-400/50 rounded-xl px-3 py-2 font-num font-bold text-white flex-1"></select>
+        <div class="flex gap-1.5">
+          <button data-opt="A" class="mr-opt-btn btn-arcade bg-red-500 text-white border-red-800 px-3 py-2 text-sm">A</button>
+          <button data-opt="B" class="mr-opt-btn btn-arcade bg-blue-500 text-white border-blue-800 px-3 py-2 text-sm">B</button>
+          <button data-opt="C" class="mr-opt-btn btn-arcade bg-yellow-400 text-slate-950 border-yellow-700 px-3 py-2 text-sm">C</button>
+          <button data-opt="D" class="mr-opt-btn btn-arcade bg-green-500 text-white border-green-800 px-3 py-2 text-sm">D</button>
+        </div>
+      </div>
+      <button id="mr-back-host" class="mt-auto btn-arcade bg-slate-800 text-slate-200 border-slate-950 py-2 text-xs">← Switch to Smartboard View</button>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
@@ -1665,7 +1704,7 @@
           lang: state.lang, calmMode: state.calmMode,
           classes: state.classes, decks: state.decks,
           activeClassId: state.activeClassId, activeDeckId: state.activeDeckId, mode: state.mode,
-          playerCount: state.playerCount, teamCount: state.teamCount, preAbsent: state.preAbsent
+          playerCount: state.playerCount, teamCount: state.teamCount, bossDifficulty: state.bossDifficulty, preAbsent: state.preAbsent
         }));
       } catch (e) {}
     }
@@ -1948,28 +1987,40 @@
       return getSessionStudents().filter(st => !s.absent[st.card]);
     }
 
+    function getRemoteUrl(code) {
+      const base = (typeof CARDPOP_CONFIG !== "undefined" && CARDPOP_CONFIG.siteUrl)
+        ? CARDPOP_CONFIG.siteUrl
+        : (location.origin + location.pathname);
+      return `${base.split("#")[0]}#remote=${encodeURIComponent(code)}`;
+    }
+
     function openConnectRemoteModal() {
       const code = state.roomCode || "4821";
-      // Deterministic visual pairing QR pattern for preview
-      const cells = [];
-      let seed = Number(code) * 9301 + 49297;
-      for (let r = 0; r < 9; r++) {
-        for (let c = 0; c < 9; c++) {
-          const corner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
-          seed = (seed * 1664525 + 1013904223) >>> 0;
-          if (corner || ((seed >> 24) & 1) === 1) cells.push(`<rect x="${c+1}" y="${r+1}" width="1" height="1" fill="#16183a"/>`);
-        }
-      }
+      const remoteUrl = getRemoteUrl(code);
+      if (typeof syncJoinChannel === "function") syncJoinChannel(code);
       openModal(`<div class="text-center py-2">
         <div class="font-title text-xl text-pink-300 mb-1">📱 Connect Phone / iPad Remote</div>
-        <p class="text-xs text-indigo-200 mb-3">Once hosted on GitHub Pages + Supabase, point your normal <b>iPhone/iPad Camera</b> at this QR code—1 tap opens the live scanner already paired to your room!</p>
-        <div class="inline-block bg-white p-3 rounded-2xl border-4 border-indigo-400/50 shadow-xl mb-2">
-          <svg width="160" height="160" viewBox="0 0 11 11" shape-rendering="crispEdges"><rect width="11" height="11" fill="#fff"/>${cells.join("")}</svg>
+        <p class="text-xs text-indigo-200 mb-3">Point your normal <b>iPhone / iPad Camera</b> at this QR code—1 tap opens the live remote paired directly to your room!</p>
+        <div class="inline-flex items-center justify-center bg-white p-3 rounded-2xl border-4 border-indigo-400/60 shadow-xl mb-2">
+          <div id="live-qr-box" class="w-[180px] h-[180px] flex items-center justify-center"></div>
         </div>
-        <div class="font-num text-2xl font-bold text-amber-300 tracking-widest mb-3">ROOM ${code}</div>
-        <p class="text-[11px] text-cyan-200/90 mb-3">No need to open CardPop manually or sign in on your phone.</p>
-        <button id="qr-close" class="btn-arcade bg-emerald-400 text-slate-950 px-6 py-2 text-sm">Got It</button>
+        <div class="font-num text-2xl font-bold text-amber-300 tracking-widest">ROOM ${code}</div>
+        <div class="text-[10px] text-cyan-200/80 break-all max-w-xs mx-auto mt-1 mb-3">${remoteUrl}</div>
+        <div class="flex flex-wrap justify-center gap-2">
+          <button id="qr-copy" class="btn-arcade bg-sky-500 text-white border-sky-800 px-4 py-2 text-xs">📋 Copy Link</button>
+          <button id="qr-close" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-6 py-2 text-xs">Got It</button>
+        </div>
       </div>`);
+      const box = $("live-qr-box");
+      if (box && typeof QRCode !== "undefined") {
+        new QRCode(box, { text: remoteUrl, width: 180, height: 180, colorDark: "#16183a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+      } else if (box) {
+        box.innerHTML = `<span class="text-xs text-slate-800 font-bold">Open:<br>${remoteUrl}</span>`;
+      }
+      $("qr-copy").onclick = async () => {
+        try { await navigator.clipboard.writeText(remoteUrl); showToast("Remote link copied!", "bg-emerald-400 text-slate-950"); }
+        catch (e) { showToast("Copy manually from screen", "bg-amber-300 text-slate-950"); }
+      };
       $("qr-close").onclick = closeModal;
     }
 
@@ -3392,6 +3443,193 @@
     applyI18n();
     wireEvents();
     renderHub();
+
+    // =========================================================================
+    // 13. SUPABASE FREE PLAN + GITHUB PAGES REALTIME SYNC (ZERO LOGIN)
+    // =========================================================================
+    const CARDPOP_CONFIG = {
+      supabaseUrl: "https://mmkzhcxeqzdnkbighfwb.supabase.co",
+      supabaseKey: "sb_publishable_pZeITwKAopui-AmjTAefLw_af_cCWX0",
+      siteUrl: "https://teachermikay.github.io/Teacher-Mikee-Card-Pop-Quiz-Game/"
+    };
+
+    let sbClient = null;
+    let sbChannel = null;
+    let sbChannelCode = null;
+    let isRemoteClient = false;
+
+    function setCloudPill(textLabel, tone) {
+      const pill = $("cloud-status-pill");
+      if (!pill) return;
+      pill.textContent = textLabel;
+      const cls = tone === "ok"
+        ? "bg-emerald-400/15 border-emerald-400/50 text-emerald-300"
+        : tone === "warn"
+        ? "bg-amber-400/15 border-amber-400/50 text-amber-200"
+        : "bg-rose-400/15 border-rose-400/50 text-rose-200";
+      pill.className = `hidden md:inline-flex items-center text-[10px] font-extrabold tracking-widest px-2 py-0.5 rounded-full border shrink-0 ${cls}`;
+    }
+
+    function initSupabase() {
+      if (typeof window.supabase === "undefined" || !window.supabase.createClient) {
+        setCloudPill("LOCAL ONLY", "warn");
+        return;
+      }
+      try {
+        sbClient = window.supabase.createClient(CARDPOP_CONFIG.supabaseUrl, CARDPOP_CONFIG.supabaseKey, {
+          realtime: { params: { eventsPerSecond: 10 } }
+        });
+        setCloudPill("CLOUD READY", "ok");
+        syncJoinChannel(state.roomCode || "4821");
+      } catch (err) {
+        console.warn("Supabase init failed:", err);
+        setCloudPill("LOCAL ONLY", "warn");
+      }
+    }
+
+    function buildRoomSnapshot() {
+      const s = state.session;
+      if (!s) {
+        return { active: false, roomCode: state.roomCode, mode: state.mode, playerCount: state.playerCount || 20 };
+      }
+      const q = s.questions[s.qIdx] || {};
+      const active = getActiveStudents();
+      const lockedCount = active.filter(st => !!s.locked[st.card]).length;
+      return {
+        active: true,
+        roomCode: state.roomCode,
+        mode: s.mode,
+        qIdx: s.qIdx,
+        totalQs: s.questions.length,
+        prompt: q.prompt || "",
+        revealed: !!s.revealed,
+        learning: !!s.learning,
+        lockedCount,
+        totalActive: active.length,
+        playerCount: state.playerCount || 20
+      };
+    }
+
+    function broadcastRoomState() {
+      if (!sbChannel || isRemoteClient) return;
+      sbChannel.send({ type: "broadcast", event: "room_state", payload: buildRoomSnapshot() }).catch(() => {});
+    }
+
+    function syncJoinChannel(code) {
+      if (!sbClient || !code) return;
+      if (sbChannel && sbChannelCode === code) return;
+      if (sbChannel) {
+        try { sbClient.removeChannel(sbChannel); } catch (e) {}
+      }
+      sbChannelCode = String(code);
+      sbChannel = sbClient.channel("cardpop-room-" + sbChannelCode, {
+        config: { broadcast: { self: false } }
+      });
+
+      sbChannel.on("broadcast", { event: "remote_cmd" }, ({ payload }) => {
+        if (isRemoteClient || !payload) return;
+        const cmd = payload.cmd;
+        if (cmd === "reveal" && state.session && !state.session.revealed) revealAnswer();
+        else if (cmd === "next" && state.session) nextQuestion();
+        else if (cmd === "learn" && state.session) toggleLearnMode();
+        else if (cmd === "read" && state.session) speakCurrentQuestion();
+        else if (cmd === "demo") simulateDemoVotes();
+        else if (cmd === "end" && state.session) openEndConfirmModal();
+        else if (cmd === "lock" && state.session && payload.card && payload.opt) {
+          recordAnswer(Number(payload.card), String(payload.opt));
+        } else if (cmd === "ping") {
+          broadcastRoomState();
+        }
+      });
+
+      sbChannel.on("broadcast", { event: "room_state" }, ({ payload }) => {
+        if (!isRemoteClient || !payload) return;
+        updateMobileRemoteUI(payload);
+      });
+
+      sbChannel.subscribe(status => {
+        if (status === "SUBSCRIBED") {
+          setCloudPill("LIVE · CLOUD", "ok");
+          const dot = $("mr-sync-dot");
+          if (dot) {
+            dot.textContent = "LIVE · SYNCED";
+            dot.className = "text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/60 text-emerald-200";
+          }
+          if (isRemoteClient) {
+            sbChannel.send({ type: "broadcast", event: "remote_cmd", payload: { cmd: "ping" } }).catch(() => {});
+          } else {
+            broadcastRoomState();
+          }
+        }
+      });
+    }
+
+    function sendRemoteCmd(cmd, extra = {}) {
+      if (!sbChannel) return;
+      sbChannel.send({ type: "broadcast", event: "remote_cmd", payload: { cmd, ...extra } }).catch(() => {});
+    }
+
+    function updateMobileRemoteUI(p) {
+      if (!$("mr-q-meta")) return;
+      if (!p.active) {
+        $("mr-q-meta").textContent = "Waiting for host game…";
+        $("mr-q-prompt").textContent = "Tap PLAY! on your smartboard to begin.";
+        $("mr-lock-count").textContent = `Ready · ${p.playerCount || 20} cards`;
+        return;
+      }
+      $("mr-q-meta").textContent = `Q${(p.qIdx || 0) + 1} / ${p.totalQs || 1} · ${(p.mode || "").toUpperCase()}${p.learning ? " · PAUSED" : (p.revealed ? " · REVEALED" : "")}`;
+      $("mr-q-prompt").textContent = p.prompt || "";
+      $("mr-lock-count").textContent = `Locked: ${p.lockedCount || 0} / ${p.totalActive || 0}`;
+    }
+
+    function enterMobileRemoteMode(code) {
+      isRemoteClient = true;
+      state.roomCode = String(code);
+      const view = $("mobile-remote-view");
+      if (!view) return;
+      view.classList.remove("hidden");
+      $("mr-room-badge").textContent = `ROOM ${state.roomCode}`;
+      const sel = $("mr-card-num");
+      sel.innerHTML = Array.from({ length: 40 }, (_, i) => {
+        const n = i + 1;
+        return `<option value="${n}">Card #${String(n).padStart(2, "0")}</option>`;
+      }).join("");
+      $("mr-btn-reveal").onclick = () => sendRemoteCmd("reveal");
+      $("mr-btn-next").onclick = () => sendRemoteCmd("next");
+      $("mr-btn-learn").onclick = () => sendRemoteCmd("learn");
+      $("mr-btn-read").onclick = () => sendRemoteCmd("read");
+      $("mr-btn-demo").onclick = () => sendRemoteCmd("demo");
+      $("mr-btn-end").onclick = () => sendRemoteCmd("end");
+      document.querySelectorAll(".mr-opt-btn").forEach(btn => {
+        btn.onclick = () => {
+          sendRemoteCmd("lock", { card: Number(sel.value), opt: btn.dataset.opt });
+        };
+      });
+      $("mr-back-host").onclick = () => {
+        isRemoteClient = false;
+        view.classList.add("hidden");
+        history.replaceState(null, "", location.pathname);
+      };
+    }
+
+    // Wrap live updates so host broadcasts automatically to phone/iPad remote
+    const _origRenderBossAndTeams = renderBossAndTeams;
+    renderBossAndTeams = function() {
+      _origRenderBossAndTeams();
+      broadcastRoomState();
+    };
+    const _origStartSession = startSession;
+    startSession = function() {
+      _origStartSession();
+      syncJoinChannel(state.roomCode);
+      setTimeout(broadcastRoomState, 250);
+    };
+
+    // Check URL hash for QR-paired mobile remote launch (#remote=ROOMCODE)
+    const _remoteMatch = (location.hash || "").match(/#remote=([A-Za-z0-9]+)/);
+    if (_remoteMatch) enterMobileRemoteMode(_remoteMatch[1]);
+    initSupabase();
+
   </script>
 </body>
 </html>
