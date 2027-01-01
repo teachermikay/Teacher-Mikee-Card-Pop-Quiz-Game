@@ -325,20 +325,38 @@
 
     /* Print styling for A4 cards */
     @page { size: A4 portrait; margin: 10mm; }
+    @page { size: A4 portrait; margin: 0; }
+    .aruco-box { width: 70%; max-width: 290px; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
+    .aruco-box svg { width: 100%; height: 100%; display: block; }
     @media print {
-      body { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }
-      #arcade-bg, #top-hud, #app-footer, #toast-wrap, .no-print { display: none !important; }
-      #app-shell { position: static !important; height: auto !important; overflow: visible !important; }
-      #view-cards { display: block !important; overflow: visible !important; padding: 0 !important; }
+      body { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; margin: 0 !important; }
+      #arcade-bg, #top-hud, #app-footer, #toast-wrap, .no-print, #mobile-remote-view, #scanner-overlay { display: none !important; }
+      #app-shell { position: static !important; height: auto !important; overflow: visible !important; display: block !important; }
+      #view-cards { display: block !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+      #cards-preview-wrap { display: block !important; padding: 0 !important; margin: 0 !important; }
       .print-a4-card {
         page-break-after: always;
         break-after: page;
-        width: 190mm !important;
-        height: 274mm !important;
+        width: 210mm !important;
+        height: 296mm !important;
+        padding: 12mm 14mm !important;
         margin: 0 auto !important;
         box-shadow: none !important;
-        border: 1px dashed #cbd5e1 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-sizing: border-box !important;
       }
+      .aruco-box {
+        width: 148mm !important;
+        height: 148mm !important;
+        max-width: none !important;
+        padding: 6mm !important;
+        border: none !important;
+      }
+      .card-edge-lbl { font-size: 26pt !important; color: #1e293b !important; }
+      .card-corner-num { font-size: 22pt !important; }
+      .card-corner-brand { font-size: 10pt !important; }
+      .card-corner-svg svg { width: 52px !important; height: 52px !important; }
     }
 
     .card-title-shadow {
@@ -1074,7 +1092,10 @@
       <div id="mr-q-prompt" class="text-sm font-bold text-white leading-snug">Open CardPop on your smartboard and tap PLAY!</div>
       <div id="mr-lock-count" class="font-num text-xs text-emerald-300 mt-1.5">Locked: 0</div>
     </div>
-    <div class="grid grid-cols-2 gap-2.5 mt-3 shrink-0">
+    <button id="mr-btn-scan" class="mt-3 w-full btn-arcade bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white border-pink-900 py-4 text-lg font-title tracking-wide flex items-center justify-center gap-2 shrink-0 shadow-xl">
+      📷 SCAN CARDS LIVE <span class="font-zh text-sm font-bold opacity-95">/ 即時掃描</span>
+    </button>
+    <div class="grid grid-cols-2 gap-2.5 mt-2.5 shrink-0">
       <button id="mr-btn-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 py-4 text-base font-zh">✨ Reveal<br><span class="text-xs">揭曉</span></button>
       <button id="mr-btn-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-4 text-base font-zh">⏭ Next<br><span class="text-xs">下一題</span></button>
       <button id="mr-btn-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-3.5 text-sm font-zh">🎵 Learn / 學習</button>
@@ -1094,6 +1115,26 @@
         </div>
       </div>
       <button id="mr-back-host" class="mt-auto btn-arcade bg-slate-800 text-slate-200 border-slate-950 py-2 text-xs">← Switch to Smartboard View</button>
+    </div>
+  </div>
+
+
+  <!-- FULL-SCREEN PLICKERS-STYLE MULTI-CARD LIVE AR SCANNER -->
+  <div id="scanner-overlay" class="hidden fixed inset-0 z-[100] bg-black flex flex-col overflow-hidden">
+    <video id="scanner-video" class="absolute inset-0 w-full h-full object-cover" playsinline muted autoplay></video>
+    <canvas id="scanner-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+    <!-- Top floating HUD -->
+    <div class="relative z-10 flex items-center justify-between gap-2 p-3 bg-gradient-to-b from-black/75 to-transparent">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="sc-count-pill" class="font-num text-sm font-extrabold px-3 py-1 rounded-full bg-emerald-500/90 text-slate-950 shadow">0 / 0 Scanned</span>
+        <button id="sc-toggle-dots" class="btn-arcade bg-slate-900/85 text-white border-slate-700 px-3 py-1 text-xs">👁 Dots: ON</button>
+      </div>
+      <button id="sc-close" class="btn-arcade bg-rose-500 text-white border-rose-800 px-4 py-1.5 text-sm font-bold">Done ✓</button>
+    </div>
+    <!-- Bottom floating HUD -->
+    <div class="relative z-10 mt-auto p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between gap-2">
+      <div id="sc-status-text" class="text-xs font-bold text-white/95 truncate">Point camera at multiple cards — green = right, red = wrong</div>
+      <button id="sc-reset-q" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-3 py-1 text-[11px] shrink-0">Reset</button>
     </div>
   </div>
 
@@ -3193,33 +3234,33 @@
       const val = sel.value;
       const list = val === "all" ? Array.from({length:40}, (_,i)=>i+1) : (val === "sample" ? [1,2,3,4] : [Number(val)]);
       $("cards-preview-wrap").innerHTML = list.map(num => `
-        <div class="print-a4-card relative bg-white text-slate-900 rounded-2xl shadow-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-between p-6" style="width:min(100%, 420px); aspect-ratio: 210 / 297;">
+        <div class="print-a4-card relative bg-white text-slate-900 rounded-2xl shadow-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-between p-5" style="width:min(100%, 440px); aspect-ratio: 210 / 297;">
           <div class="w-full flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-              ${mascotSVG(num, 38)}
+            <div class="flex items-center gap-2">
+              <div class="card-corner-svg">${mascotSVG(num, 42)}</div>
               <div>
-                <div class="font-num text-lg font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
-                <div class="text-[9px] font-bold text-slate-500 leading-none">CardPop</div>
+                <div class="card-corner-num font-num text-xl font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
+                <div class="card-corner-brand text-[10px] font-bold text-slate-500 leading-none mt-0.5">CardPop</div>
               </div>
             </div>
-            <div class="text-slate-400 font-num font-bold text-lg tracking-widest">△ A</div>
-            <div class="w-12"></div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl tracking-widest">△ A</div>
+            <div class="w-14"></div>
           </div>
 
           <div class="w-full flex items-center justify-between gap-2 my-auto">
-            <div class="text-slate-400 font-num font-bold text-lg" style="writing-mode:vertical-rl; transform:rotate(180deg);">□ D</div>
-            <div class="p-3 bg-white border border-slate-200">${arucoGridSVG(num, 220)}</div>
-            <div class="text-slate-400 font-num font-bold text-lg" style="writing-mode:vertical-rl;">◇ B</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl shrink-0" style="writing-mode:vertical-rl; transform:rotate(180deg);">□ D</div>
+            <div class="aruco-box bg-white p-2 border border-slate-200 mx-auto">${arucoGridSVG(num, 300)}</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl shrink-0" style="writing-mode:vertical-rl;">◇ B</div>
           </div>
 
           <div class="w-full flex items-center justify-between">
-            <div class="w-12"></div>
-            <div class="text-slate-400 font-num font-bold text-lg tracking-widest">○ C</div>
-            <div class="flex items-center gap-1.5">
-              ${mascotSVG(num, 38)}
+            <div class="w-14"></div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl tracking-widest" style="transform:rotate(180deg);">○ C</div>
+            <div class="flex items-center gap-2" style="transform:rotate(180deg);">
+              <div class="card-corner-svg">${mascotSVG(num, 42)}</div>
               <div>
-                <div class="font-num text-lg font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
-                <div class="text-[9px] font-bold text-slate-500 leading-none">CardPop</div>
+                <div class="card-corner-num font-num text-xl font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
+                <div class="card-corner-brand text-[10px] font-bold text-slate-500 leading-none mt-0.5">CardPop</div>
               </div>
             </div>
           </div>
@@ -3506,7 +3547,8 @@
         learning: !!s.learning,
         lockedCount,
         totalActive: active.length,
-        playerCount: state.playerCount || 20
+        playerCount: state.playerCount || 20,
+        correctOpt: q.answer || null
       };
     }
 
@@ -3529,14 +3571,15 @@
       sbChannel.on("broadcast", { event: "remote_cmd" }, ({ payload }) => {
         if (isRemoteClient || !payload) return;
         const cmd = payload.cmd;
-        if (cmd === "reveal" && state.session && !state.session.revealed) revealAnswer();
-        else if (cmd === "next" && state.session) nextQuestion();
-        else if (cmd === "learn" && state.session) toggleLearnMode();
+        if (cmd === "reveal" && state.session && !state.session.revealed) { revealAnswer(); setTimeout(broadcastRoomState, 400); }
+        else if (cmd === "next" && state.session) { nextQuestion(); setTimeout(broadcastRoomState, 200); }
+        else if (cmd === "learn" && state.session) { toggleLearnMode(); broadcastRoomState(); }
         else if (cmd === "read" && state.session) speakCurrentQuestion();
-        else if (cmd === "demo") simulateDemoVotes();
+        else if (cmd === "demo" && state.session) { simScanWave(40); setTimeout(broadcastRoomState, 250); }
         else if (cmd === "end" && state.session) openEndConfirmModal();
         else if (cmd === "lock" && state.session && payload.card && payload.opt) {
-          recordAnswer(Number(payload.card), String(payload.opt));
+          lockCard(Number(payload.card), String(payload.opt), true);
+          broadcastRoomState();
         } else if (cmd === "ping") {
           broadcastRoomState();
         }
@@ -3569,7 +3612,14 @@
       sbChannel.send({ type: "broadcast", event: "remote_cmd", payload: { cmd, ...extra } }).catch(() => {});
     }
 
+    let remoteSnap = { active: false, qIdx: -1, correctOpt: null, lockedCount: 0, totalActive: 20 };
     function updateMobileRemoteUI(p) {
+      const prevQ = remoteSnap.qIdx;
+      remoteSnap = { ...remoteSnap, ...p };
+      if (prevQ !== p.qIdx && typeof scResetForNewQuestion === "function") scResetForNewQuestion();
+      if ($("sc-count-pill")) {
+        $("sc-count-pill").textContent = `${p.lockedCount || 0} / ${p.totalActive || p.playerCount || 20} Scanned`;
+      }
       if (!$("mr-q-meta")) return;
       if (!p.active) {
         $("mr-q-meta").textContent = "Waiting for host game…";
@@ -3605,11 +3655,314 @@
           sendRemoteCmd("lock", { card: Number(sel.value), opt: btn.dataset.opt });
         };
       });
+      if ($("mr-btn-scan")) $("mr-btn-scan").onclick = () => openLiveCardScanner();
       $("mr-back-host").onclick = () => {
+        stopLiveCardScanner();
         isRemoteClient = false;
         view.classList.add("hidden");
         history.replaceState(null, "", location.pathname);
       };
+    }
+
+    // =========================================================================
+    // 14. PLICKERS-STYLE MULTI-CARD LIVE AR CAMERA SCANNER (PURE JS, ZERO CDN)
+    // =========================================================================
+    const CARD_OPT_BY_ROT = ["A", "D", "C", "B"]; // 0=upright A, 1=90CW D, 2=180 C, 3=270CW B
+    let cardPatterns = null;
+    function getCardPatterns() {
+      if (cardPatterns) return cardPatterns;
+      cardPatterns = [];
+      for (let num = 1; num <= 40; num++) {
+        let grid = Array.from({ length: 5 }, () => Array(5).fill(0));
+        let seed = Math.imul(num, 2654435761) >>> 0;
+        for (let r = 0; r < 5; r++) {
+          for (let c = 0; c < 5; c++) {
+            seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+            grid[r][c] = (r === 0 && c === 0) ? 1 : (r === 4 && c === 4) ? 0 : (((seed >>> 24) & 1) === 1 ? 1 : 0);
+          }
+        }
+        for (let rot = 0; rot < 4; rot++) {
+          let bits = 0;
+          for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (grid[r][c]) bits |= (1 << (r * 5 + c));
+          cardPatterns.push({ card: num, opt: CARD_OPT_BY_ROT[rot], bits });
+          grid = Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c) => grid[4 - c][r]));
+        }
+      }
+      return cardPatterns;
+    }
+
+    function popCount25(x) {
+      let c = 0;
+      while (x) { x &= x - 1; c++; }
+      return c;
+    }
+
+    function decodeBits5x5(obsBits) {
+      const pats = getCardPatterns();
+      let best = null, bestD = 99, secondD = 99;
+      for (let i = 0; i < pats.length; i++) {
+        const d = popCount25(obsBits ^ pats[i].bits);
+        if (d < bestD) { secondD = bestD; bestD = d; best = pats[i]; }
+        else if (d < secondD) secondD = d;
+      }
+      // Accept exact match or unambiguous 1-bit error correction
+      if (best && (bestD === 0 || (bestD <= 1 && secondD >= 3))) return best;
+      return null;
+    }
+
+    let scStream = null, scRunning = false, scRaf = null, scLastScan = 0;
+    let scShowDots = true;
+    const scSentMap = new Map();     // card -> opt locked for current Q
+    const scTrackMap = new Map();    // card -> { card, opt, cx, cy, size, corners, seenAt }
+    const scWorkCanvas = document.createElement("canvas");
+    const scWorkCtx = scWorkCanvas.getContext("2d", { willReadFrequently: true });
+
+    function scResetForNewQuestion() {
+      scSentMap.clear();
+      scTrackMap.clear();
+    }
+
+    function stopLiveCardScanner() {
+      scRunning = false;
+      if (scRaf) { cancelAnimationFrame(scRaf); scRaf = null; }
+      if (scStream) {
+        scStream.getTracks().forEach(t => t.stop());
+        scStream = null;
+      }
+      const ov = $("scanner-overlay");
+      if (ov) ov.classList.add("hidden");
+    }
+
+    async function openLiveCardScanner() {
+      const ov = $("scanner-overlay");
+      const video = $("scanner-video");
+      if (!ov || !video) return;
+      ov.classList.remove("hidden");
+      $("sc-close").onclick = () => stopLiveCardScanner();
+      $("sc-reset-q").onclick = () => { scResetForNewQuestion(); $("sc-status-text").textContent = "Cleared local scan cache — ready to rescan!"; };
+      $("sc-toggle-dots").onclick = () => {
+        scShowDots = !scShowDots;
+        $("sc-toggle-dots").textContent = scShowDots ? "👁 Dots: ON" : "👁 Dots: OFF";
+      };
+      $("sc-count-pill").textContent = `${remoteSnap.lockedCount || 0} / ${remoteSnap.totalActive || remoteSnap.playerCount || 20} Scanned`;
+
+      try {
+        scStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = scStream;
+        await video.play();
+        scRunning = true;
+        scLoop();
+      } catch (err) {
+        $("sc-status-text").textContent = "Camera blocked — allow Camera permission in Safari/Chrome settings.";
+      }
+    }
+
+    function detectMarkersInFrame(w, h) {
+      const img = scWorkCtx.getImageData(0, 0, w, h).data;
+      const gray = new Uint8Array(w * h);
+      for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+        gray[i] = (img[p] * 77 + img[p + 1] * 150 + img[p + 2] * 29) >> 8;
+      }
+      // Integral image for fast adaptive thresholding (handles bright & shadowed classrooms)
+      const stride = w + 1;
+      const integ = new Int32Array((w + 1) * (h + 1));
+      for (let y = 1; y <= h; y++) {
+        let rowSum = 0;
+        const gOff = (y - 1) * w;
+        const iOff = y * stride;
+        const pOff = (y - 1) * stride;
+        for (let x = 1; x <= w; x++) {
+          rowSum += gray[gOff + x - 1];
+          integ[iOff + x] = integ[pOff + x] + rowSum;
+        }
+      }
+      const win = Math.max(10, Math.floor(Math.min(w, h) / 14));
+      const bin = new Uint8Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const y0 = Math.max(0, y - win), y1 = Math.min(h - 1, y + win);
+        for (let x = 0; x < w; x++) {
+          const x0 = Math.max(0, x - win), x1 = Math.min(w - 1, x + win);
+          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+          const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] - integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
+          bin[y * w + x] = gray[y * w + x] < (sum / area) - 14 ? 1 : 0; // 1 = dark ink
+        }
+      }
+
+      // Connected components of dark pixels (finds ALL cards in camera view at once!)
+      const visited = new Uint8Array(w * h);
+      const qx = new Int16Array(w * h);
+      const qy = new Int16Array(w * h);
+      const found = [];
+      const minArea = Math.max(120, Math.floor(w * h * 0.0022));
+      const maxArea = Math.floor(w * h * 0.48);
+
+      for (let sy = 1; sy < h - 1; sy += 2) {
+        for (let sx = 1; sx < w - 1; sx += 2) {
+          const si = sy * w + sx;
+          if (!bin[si] || visited[si]) continue;
+          let head = 0, tail = 0;
+          qx[tail] = sx; qy[tail] = sy; tail++;
+          visited[si] = 1;
+          let minX = sx, maxX = sx, minY = sy, maxY = sy;
+          let tlV = 1e9, trV = -1e9, brV = -1e9, blV = 1e9;
+          let tl = [sx, sy], tr = [sx, sy], br = [sx, sy], bl = [sx, sy];
+
+          while (head < tail) {
+            const x = qx[head], y = qy[head]; head++;
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+            const sxy = x + y, dxy = x - y;
+            if (sxy < tlV) { tlV = sxy; tl = [x, y]; }
+            if (dxy > trV) { trV = dxy; tr = [x, y]; }
+            if (sxy > brV) { brV = sxy; br = [x, y]; }
+            if (dxy < blV) { blV = dxy; bl = [x, y]; }
+
+            if (tail + 4 >= qx.length) break;
+            if (x > 0 && bin[y * w + x - 1] && !visited[y * w + x - 1]) { visited[y * w + x - 1] = 1; qx[tail] = x - 1; qy[tail] = y; tail++; }
+            if (x + 1 < w && bin[y * w + x + 1] && !visited[y * w + x + 1]) { visited[y * w + x + 1] = 1; qx[tail] = x + 1; qy[tail] = y; tail++; }
+            if (y > 0 && bin[(y - 1) * w + x] && !visited[(y - 1) * w + x]) { visited[(y - 1) * w + x] = 1; qx[tail] = x; qy[tail] = y - 1; tail++; }
+            if (y + 1 < h && bin[(y + 1) * w + x] && !visited[(y + 1) * w + x]) { visited[(y + 1) * w + x] = 1; qx[tail] = x; qy[tail] = y + 1; tail++; }
+          }
+
+          const bw = maxX - minX + 1, bh = maxY - minY + 1;
+          const bboxArea = bw * bh;
+          if (tail < minArea || tail > maxArea || bw < 22 || bh < 22) continue;
+          const aspect = bw / bh;
+          if (aspect < 0.55 || aspect > 1.85) continue;
+          if (bboxArea > maxArea * 1.4) continue;
+
+          // Bilinear sample the 7x7 marker grid using the 4 extremal corners
+          const bilerp = (u, v) => {
+            const topX = tl[0] + (tr[0] - tl[0]) * u;
+            const topY = tl[1] + (tr[1] - tl[1]) * u;
+            const botX = bl[0] + (br[0] - bl[0]) * u;
+            const botY = bl[1] + (br[1] - bl[1]) * u;
+            const px = Math.max(0, Math.min(w - 1, Math.round(topX + (botX - topX) * v)));
+            const py = Math.max(0, Math.min(h - 1, Math.round(topY + (botY - topY) * v)));
+            return bin[py * w + px];
+          };
+
+          // Verify solid black outer border ring (20 of 24 ring cells must be dark)
+          let ringDark = 0;
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              if (r === 0 || r === 6 || c === 0 || c === 6) {
+                ringDark += bilerp((c + 0.5) / 7, (r + 0.5) / 7);
+              }
+            }
+          }
+          if (ringDark < 19) continue;
+
+          // Read inner 5x5 data bits (1 = WHITE in arucoGridSVG!)
+          let obsBits = 0;
+          for (let r = 0; r < 5; r++) {
+            for (let c = 0; c < 5; c++) {
+              const dark = bilerp((c + 1.5) / 7, (r + 1.5) / 7);
+              if (!dark) obsBits |= (1 << (r * 5 + c));
+            }
+          }
+          const match = decodeBits5x5(obsBits);
+          if (match) {
+            found.push({
+              card: match.card,
+              opt: match.opt,
+              cx: (tl[0] + tr[0] + br[0] + bl[0]) / (4 * w),
+              cy: (tl[1] + tr[1] + br[1] + bl[1]) / (4 * h),
+              corners: [[tl[0]/w, tl[1]/h], [tr[0]/w, tr[1]/h], [br[0]/w, br[1]/h], [bl[0]/w, bl[1]/h]],
+              seenAt: Date.now()
+            });
+          }
+        }
+      }
+      return found;
+    }
+
+    function scLoop() {
+      if (!scRunning) return;
+      const video = $("scanner-video");
+      const canvas = $("scanner-canvas");
+      const now = Date.now();
+      if (video && canvas && video.readyState >= 2 && now - scLastScan >= 85) {
+        scLastScan = now;
+        const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+        const scale = Math.min(1, 440 / vw);
+        const sw = Math.max(160, Math.round(vw * scale));
+        const sh = Math.max(120, Math.round(vh * scale));
+        scWorkCanvas.width = sw; scWorkCanvas.height = sh;
+        scWorkCtx.drawImage(video, 0, 0, sw, sh);
+
+        const hits = detectMarkersInFrame(sw, sh);
+        hits.forEach(h => {
+          scTrackMap.set(h.card, h);
+          const prevOpt = scSentMap.get(h.card);
+          if (prevOpt !== h.opt) {
+            scSentMap.set(h.card, h.opt);
+            sendRemoteCmd("lock", { card: h.card, opt: h.opt });
+            $("sc-status-text").textContent = `Scanned #${String(h.card).padStart(2, "0")} → ${h.opt}`;
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
+            try { AudioEngine.lockPop(); } catch (e) {}
+          }
+        });
+
+        // Draw crisp AR overlay right on top of the camera video
+        const cw = canvas.clientWidth || window.innerWidth;
+        const ch = canvas.clientHeight || window.innerHeight;
+        if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+        const ctx = canvas.getContext("2d");
+        ctx.clearRect(0, 0, cw, ch);
+
+        // Compute object-cover mapping from video (vw x vh) to screen (cw x ch)
+        const vAspect = vw / vh, cAspect = cw / ch;
+        let drawW = cw, drawH = ch, offX = 0, offY = 0;
+        if (vAspect > cAspect) { drawW = ch * vAspect; offX = (cw - drawW) / 2; }
+        else { drawH = cw / vAspect; offY = (ch - drawH) / 2; }
+
+        scTrackMap.forEach((tr, card) => {
+          if (now - tr.seenAt > 950) { scTrackMap.delete(card); return; }
+          const hasAnswer = !!remoteSnap.correctOpt;
+          const isRight = hasAnswer && tr.opt === remoteSnap.correctOpt;
+          const color = (!scShowDots || !hasAnswer) ? "#38bdf8" : (isRight ? "#22c55e" : "#ef4444");
+
+          // Polygon border around live card
+          ctx.beginPath();
+          tr.corners.forEach(([nx, ny], i) => {
+            const px = offX + nx * drawW, py = offY + ny * drawH;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.closePath();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          // Floating pill badge + Green/Red status dot
+          const cx = offX + tr.cx * drawW;
+          const cy = offY + tr.cy * drawH;
+          const label = `#${String(tr.card).padStart(2, "0")} · ${tr.opt}`;
+          ctx.font = "800 15px Fredoka, sans-serif";
+          const tw = ctx.measureText(label).width;
+          const pw = tw + 34, ph = 28;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(cx - pw / 2, cy - ph / 2, pw, ph, 14);
+          ctx.fill(); ctx.stroke();
+
+          // Colored dot (Green = Right, Red = Wrong, Blue = Neutral)
+          ctx.beginPath();
+          ctx.arc(cx - pw / 2 + 13, cy, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, cx - pw / 2 + 25, cy + 0.5);
+        });
+      }
+      scRaf = requestAnimationFrame(scLoop);
     }
 
     // Wrap live updates so host broadcasts automatically to phone/iPad remote
