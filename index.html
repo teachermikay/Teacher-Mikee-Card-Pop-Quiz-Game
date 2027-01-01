@@ -1961,7 +1961,7 @@
       const bCfg = BOSS_CFG[state.bossDifficulty || "normal"] || BOSS_CFG.normal;
       const bossMax = Math.max(400, Math.round(activeCount * preparedQs.length * bCfg.hpMult));
       state.mode = $("hub-mode-select").value;
-      state.roomCode = String(1000 + Math.floor(Math.random() * 8999));
+      if (!state.roomCode) state.roomCode = String(1000 + Math.floor(Math.random() * 8999));
 
       const scores = {}; const streaks = {}; const correctCounts = {}; const wrongCounts = {};
       cls.students.slice(0, pCount).forEach(s => { scores[s.card] = 0; streaks[s.card] = 0; correctCounts[s.card] = 0; wrongCounts[s.card] = 0; });
@@ -3548,7 +3548,7 @@
         lockedCount,
         totalActive: active.length,
         playerCount: state.playerCount || 20,
-        correctOpt: q.answer || null
+        correctOpt: q.correct || q.answer || null
       };
     }
 
@@ -3779,7 +3779,7 @@
           integ[iOff + x] = integ[pOff + x] + rowSum;
         }
       }
-      const win = Math.max(10, Math.floor(Math.min(w, h) / 14));
+      const win = Math.max(9, Math.floor(Math.min(w, h) / 16));
       const bin = new Uint8Array(w * h);
       for (let y = 0; y < h; y++) {
         const y0 = Math.max(0, y - win), y1 = Math.min(h - 1, y + win);
@@ -3787,7 +3787,7 @@
           const x0 = Math.max(0, x - win), x1 = Math.min(w - 1, x + win);
           const area = (x1 - x0 + 1) * (y1 - y0 + 1);
           const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] - integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
-          bin[y * w + x] = gray[y * w + x] < (sum / area) - 14 ? 1 : 0; // 1 = dark ink
+          bin[y * w + x] = gray[y * w + x] < (sum / area) - 9 ? 1 : 0; // 1 = dark ink
         }
       }
 
@@ -3796,7 +3796,7 @@
       const qx = new Int16Array(w * h);
       const qy = new Int16Array(w * h);
       const found = [];
-      const minArea = Math.max(120, Math.floor(w * h * 0.0022));
+      const minArea = Math.max(90, Math.floor(w * h * 0.0012));
       const maxArea = Math.floor(w * h * 0.48);
 
       for (let sy = 1; sy < h - 1; sy += 2) {
@@ -3854,7 +3854,7 @@
               }
             }
           }
-          if (ringDark < 19) continue;
+          if (ringDark < 18) continue;
 
           // Read inner 5x5 data bits (1 = WHITE in arucoGridSVG!)
           let obsBits = 0;
@@ -3885,10 +3885,10 @@
       const video = $("scanner-video");
       const canvas = $("scanner-canvas");
       const now = Date.now();
-      if (video && canvas && video.readyState >= 2 && now - scLastScan >= 85) {
+      if (video && canvas && video.readyState >= 2 && now - scLastScan >= 65) {
         scLastScan = now;
         const vw = video.videoWidth || 640, vh = video.videoHeight || 480;
-        const scale = Math.min(1, 440 / vw);
+        const scale = Math.min(1, 600 / vw);
         const sw = Math.max(160, Math.round(vw * scale));
         const sh = Math.max(120, Math.round(vh * scale));
         scWorkCanvas.width = sw; scWorkCanvas.height = sh;
@@ -3902,6 +3902,7 @@
             scSentMap.set(h.card, h.opt);
             sendRemoteCmd("lock", { card: h.card, opt: h.opt });
             $("sc-status-text").textContent = `Scanned #${String(h.card).padStart(2, "0")} → ${h.opt}`;
+            if ($("sc-count-pill")) $("sc-count-pill").textContent = `${Math.max(scSentMap.size, remoteSnap.lockedCount || 0)} / ${remoteSnap.totalActive || remoteSnap.playerCount || 20} Scanned`;
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
             try { AudioEngine.lockPop(); } catch (e) {}
           }
@@ -3921,7 +3922,7 @@
         else { drawH = cw / vAspect; offY = (ch - drawH) / 2; }
 
         scTrackMap.forEach((tr, card) => {
-          if (now - tr.seenAt > 950) { scTrackMap.delete(card); return; }
+          if (now - tr.seenAt > 1250) { scTrackMap.delete(card); return; }
           const hasAnswer = !!remoteSnap.correctOpt;
           const isRight = hasAnswer && tr.opt === remoteSnap.correctOpt;
           const color = (!scShowDots || !hasAnswer) ? "#38bdf8" : (isRight ? "#22c55e" : "#ef4444");
@@ -3970,6 +3971,12 @@
     renderBossAndTeams = function() {
       _origRenderBossAndTeams();
       broadcastRoomState();
+    };
+    const _origLockCard = lockCard;
+    lockCard = function(cardNum, opt, silent = false) {
+      const res = _origLockCard(cardNum, opt, silent);
+      if (res) broadcastRoomState();
+      return res;
     };
     const _origStartSession = startSession;
     startSession = function() {
