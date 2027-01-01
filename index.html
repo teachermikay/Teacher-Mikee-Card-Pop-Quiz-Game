@@ -3766,7 +3766,8 @@
       for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
         gray[i] = (img[p] * 77 + img[p + 1] * 150 + img[p + 2] * 29) >> 8;
       }
-      // Integral image for fast adaptive thresholding (handles bright & shadowed classrooms)
+
+      // Large-window integral image adaptive threshold so BIG close-up card borders NEVER hollow out!
       const stride = w + 1;
       const integ = new Int32Array((w + 1) * (h + 1));
       for (let y = 1; y <= h; y++) {
@@ -3779,7 +3780,7 @@
           integ[iOff + x] = integ[pOff + x] + rowSum;
         }
       }
-      const win = Math.max(9, Math.floor(Math.min(w, h) / 16));
+      const win = Math.max(18, Math.floor(Math.min(w, h) / 6));
       const bin = new Uint8Array(w * h);
       for (let y = 0; y < h; y++) {
         const y0 = Math.max(0, y - win), y1 = Math.min(h - 1, y + win);
@@ -3787,17 +3788,17 @@
           const x0 = Math.max(0, x - win), x1 = Math.min(w - 1, x + win);
           const area = (x1 - x0 + 1) * (y1 - y0 + 1);
           const sum = integ[(y1 + 1) * stride + (x1 + 1)] - integ[y0 * stride + (x1 + 1)] - integ[(y1 + 1) * stride + x0] + integ[y0 * stride + x0];
-          bin[y * w + x] = gray[y * w + x] < (sum / area) - 9 ? 1 : 0; // 1 = dark ink
+          bin[y * w + x] = gray[y * w + x] < (sum / area) - 10 ? 1 : 0;
         }
       }
 
-      // Connected components of dark pixels (finds ALL cards in camera view at once!)
+      // Find ALL connected dark square blobs in frame simultaneously
       const visited = new Uint8Array(w * h);
       const qx = new Int16Array(w * h);
       const qy = new Int16Array(w * h);
       const found = [];
       const minArea = Math.max(90, Math.floor(w * h * 0.0012));
-      const maxArea = Math.floor(w * h * 0.48);
+      const maxArea = Math.floor(w * h * 0.55);
 
       for (let sy = 1; sy < h - 1; sy += 2) {
         for (let sx = 1; sx < w - 1; sx += 2) {
@@ -3828,40 +3829,60 @@
           }
 
           const bw = maxX - minX + 1, bh = maxY - minY + 1;
-          const bboxArea = bw * bh;
           if (tail < minArea || tail > maxArea || bw < 22 || bh < 22) continue;
           const aspect = bw / bh;
           if (aspect < 0.55 || aspect > 1.85) continue;
-          if (bboxArea > maxArea * 1.4) continue;
 
-          // Bilinear sample the 7x7 marker grid using the 4 extremal corners
-          const bilerp = (u, v) => {
-            const topX = tl[0] + (tr[0] - tl[0]) * u;
-            const topY = tl[1] + (tr[1] - tl[1]) * u;
-            const botX = bl[0] + (br[0] - bl[0]) * u;
-            const botY = bl[1] + (br[1] - bl[1]) * u;
-            const px = Math.max(0, Math.min(w - 1, Math.round(topX + (botX - topX) * v)));
-            const py = Math.max(0, Math.min(h - 1, Math.round(topY + (botY - topY) * v)));
-            return bin[py * w + px];
+          // Sample RAW GRAYSCALE average inside each of the 7x7 cells (3x3 micro-samples per cell)
+          // Immune to hollowed borders, glossy screen glare, and slight motion blur!
+          const sampleCellGray = (u0, v0) => {
+            let s = 0, cnt = 0;
+            for (let dv = -0.02; dv <= 0.021; dv += 0.02) {
+              for (let du = -0.02; du <= 0.021; du += 0.02) {
+                const u = u0 + du, v = v0 + dv;
+                const topX = tl[0] + (tr[0] - tl[0]) * u;
+                const topY = tl[1] + (tr[1] - tl[1]) * u;
+                const botX = bl[0] + (br[0] - bl[0]) * u;
+                const botY = bl[1] + (br[1] - bl[1]) * u;
+                const px = Math.max(0, Math.min(w - 1, Math.round(topX + (botX - topX) * v)));
+                const py = Math.max(0, Math.min(h - 1, Math.round(topY + (botY - topY) * v)));
+                s += gray[py * w + px];
+                cnt++;
+              }
+            }
+            return s / cnt;
           };
 
-          // Verify solid black outer border ring (20 of 24 ring cells must be dark)
+          const cells = new Float32Array(49);
+          let minG = 255, maxG = 0;
+          for (let r = 0; r < 7; r++) {
+            for (let c = 0; c < 7; c++) {
+              const g = sampleCellGray((c + 0.5) / 7, (r + 0.5) / 7);
+              cells[r * 7 + c] = g;
+              if (g < minG) minG = g;
+              if (g > maxG) maxG = g;
+            }
+          }
+          // Reject low-contrast noise blobs
+          if (maxG - minG < 38) continue;
+          const thr = (minG + maxG) * 0.5;
+
+          // Verify solid black outer border ring using per-marker threshold
           let ringDark = 0;
           for (let r = 0; r < 7; r++) {
             for (let c = 0; c < 7; c++) {
               if (r === 0 || r === 6 || c === 0 || c === 6) {
-                ringDark += bilerp((c + 0.5) / 7, (r + 0.5) / 7);
+                if (cells[r * 7 + c] < thr) ringDark++;
               }
             }
           }
-          if (ringDark < 18) continue;
+          if (ringDark < 20) continue;
 
           // Read inner 5x5 data bits (1 = WHITE in arucoGridSVG!)
           let obsBits = 0;
           for (let r = 0; r < 5; r++) {
             for (let c = 0; c < 5; c++) {
-              const dark = bilerp((c + 1.5) / 7, (r + 1.5) / 7);
-              if (!dark) obsBits |= (1 << (r * 5 + c));
+              if (cells[(r + 1) * 7 + (c + 1)] >= thr) obsBits |= (1 << (r * 5 + c));
             }
           }
           const match = decodeBits5x5(obsBits);
@@ -3901,7 +3922,8 @@
           if (prevOpt !== h.opt) {
             scSentMap.set(h.card, h.opt);
             sendRemoteCmd("lock", { card: h.card, opt: h.opt });
-            $("sc-status-text").textContent = `Scanned #${String(h.card).padStart(2, "0")} → ${h.opt}`;
+            const maxP = remoteSnap.totalActive || remoteSnap.playerCount || 20;
+            $("sc-status-text").textContent = h.card > maxP ? `Found #${String(h.card).padStart(2, "0")} (outside ${maxP}-player game!)` : `Scanned #${String(h.card).padStart(2, "0")} → ${h.opt}`;
             if ($("sc-count-pill")) $("sc-count-pill").textContent = `${Math.max(scSentMap.size, remoteSnap.lockedCount || 0)} / ${remoteSnap.totalActive || remoteSnap.playerCount || 20} Scanned`;
             try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
             try { AudioEngine.lockPop(); } catch (e) {}
