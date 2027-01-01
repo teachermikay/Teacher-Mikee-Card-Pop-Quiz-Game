@@ -1,0 +1,3397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CardPop — Flip it. Lock it. Win it!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&family=Nunito:wght@600;700;800;900&family=Titan+One&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-deep: #0b1026;
+      --bg-mid: #171842;
+      --bg-glow: #2a1d6b;
+      --card-bg: #fffdf7;
+      --ink: #16183a;
+      --opt-a: #ef4444; --opt-a-dark: #b91c1c;
+      --opt-b: #2563eb; --opt-b-dark: #1d4ed8;
+      --opt-c: #facc15; --opt-c-dark: #ca8a04;
+      --opt-d: #22c55e; --opt-d-dark: #15803d;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: #f8fafc;
+      font-family: 'Nunito', 'Noto Sans TC', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    .font-title { font-family: 'Titan One', cursive; }
+    .font-quiz { font-family: 'Balsamiq Sans', 'Noto Sans TC', cursive; }
+    .font-num { font-family: 'Fredoka', 'Nunito', sans-serif; font-variant-numeric: tabular-nums; }
+    .font-zh { font-family: 'Noto Sans TC', 'Nunito', sans-serif; }
+
+    /* Live Moving Background — Premium Toybox Arcade */
+    #arcade-bg {
+      position: fixed; inset: 0; z-index: 0; overflow: hidden;
+      background: radial-gradient(circle at 50% 18%, #3b2a99 0%, #1e1c5c 48%, #0e1033 100%);
+      transition: background 0.8s ease;
+    }
+    body[data-phase="warning"] #arcade-bg {
+      background: radial-gradient(circle at 50% 25%, #7c2d12 0%, #3b1954 55%, #140f2c 100%);
+    }
+    body[data-phase="reveal"] #arcade-bg {
+      background: radial-gradient(circle at 50% 12%, #0e7490 0%, #2b2472 52%, #0f1236 100%);
+    }
+    body[data-phase="boss"] #arcade-bg {
+      background: radial-gradient(circle at 50% 18%, #6b21a8 0%, #251659 55%, #0d0f2b 100%);
+    }
+
+    .bg-grid {
+      position: absolute; inset: -48px;
+      background-image:
+        linear-gradient(rgba(165, 180, 252, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(165, 180, 252, 0.16) 1px, transparent 1px);
+      background-size: 48px 48px;
+      animation: gridDrift 14s linear infinite;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 94%);
+    }
+
+    .bg-horizon {
+      position: absolute; left: -20%; right: -20%; bottom: -8%; height: 42%;
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.30) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(244, 114, 182, 0.25) 2px, transparent 2px);
+      background-size: 56px 40px;
+      transform: perspective(360px) rotateX(62deg);
+      transform-origin: bottom center;
+      mask-image: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 90%);
+      animation: horizonRoll 8s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes horizonRoll {
+      from { background-position: 0 0; }
+      to { background-position: 0 40px; }
+    }
+
+    .bg-spotlight {
+      position: absolute; top: -18%; width: 38vw; height: 120vh;
+      pointer-events: none; transform-origin: top center;
+      mix-blend-mode: screen; opacity: 0.22;
+      clip-path: polygon(44% 0%, 56% 0%, 100% 100%, 0% 100%);
+    }
+    .bg-spotlight.left {
+      left: -6%;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.75) 0%, rgba(99, 102, 241, 0.0) 85%);
+      animation: spotLeft 9s ease-in-out infinite alternate;
+    }
+    .bg-spotlight.right {
+      right: -6%;
+      background: linear-gradient(180deg, rgba(244, 114, 182, 0.72) 0%, rgba(168, 85, 247, 0.0) 85%);
+      animation: spotRight 10.5s ease-in-out infinite alternate;
+    }
+    @keyframes spotLeft {
+      from { transform: rotate(-16deg); }
+      to { transform: rotate(10deg); }
+    }
+    @keyframes spotRight {
+      from { transform: rotate(16deg); }
+      to { transform: rotate(-10deg); }
+    }
+
+    .bg-floater {
+      position: absolute; pointer-events: none;
+      opacity: 0.28;
+      animation: floatUp 18s linear infinite;
+      filter: drop-shadow(0 0 8px rgba(255,255,255,0.22));
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(18px) rotate(0deg) scale(0.95); opacity: 0; }
+      15% { opacity: 0.30; }
+      85% { opacity: 0.28; }
+      100% { transform: translateY(-112vh) rotate(360deg) scale(1.08); opacity: 0; }
+    }
+
+    .bg-aurora {
+      position: absolute; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse at 20% 15%, rgba(34, 211, 238, 0.28), transparent 45%),
+        radial-gradient(ellipse at 82% 22%, rgba(244, 114, 182, 0.28), transparent 48%),
+        radial-gradient(ellipse at 50% 85%, rgba(250, 204, 21, 0.16), transparent 52%);
+      animation: auroraPulse 8s ease-in-out infinite alternate;
+    }
+    @keyframes auroraPulse {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
+    }
+    @keyframes gridDrift {
+      from { transform: translate(0, 0); }
+      to { transform: translate(48px, 48px); }
+    }
+
+    .bg-orb {
+      position: absolute; border-radius: 9999px; filter: blur(42px); opacity: 0.34;
+      animation: orbFloat 14s ease-in-out infinite alternate;
+    }
+    @keyframes orbFloat {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(32px, -24px) scale(1.12); }
+    }
+
+    .bg-star {
+      position: absolute; color: rgba(255, 255, 255, 0.65);
+      animation: starTwinkle 4.5s ease-in-out infinite;
+    }
+    @keyframes starTwinkle {
+      0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.25; }
+      50% { transform: scale(1.15) rotate(22deg); opacity: 0.85; }
+    }
+
+    body.calm-mode .bg-grid,
+    body.calm-mode .bg-orb,
+    body.calm-mode .bg-star,
+    body.calm-mode .bg-horizon,
+    body.calm-mode .bg-spotlight,
+    body.calm-mode .bg-floater,
+    body.calm-mode .bg-aurora,
+    body.calm-mode .mascot-bob,
+    body.calm-mode .boss-float,
+    body.calm-mode .title-float,
+    body.calm-mode .pulse-glow {
+      animation: none !important;
+    }
+    body.calm-mode .bg-grid { opacity: 0.45; }
+    body.calm-mode .bg-orb { opacity: 0.14; }
+    body.calm-mode .bg-spotlight { opacity: 0.08; }
+    body.calm-mode .bg-floater { opacity: 0.08; }
+    body.calm-mode .bg-horizon { opacity: 0.28; }
+
+    /* Tactile 3D Arcade Buttons */
+    .btn-arcade {
+      position: relative;
+      border: 3px solid #12142f;
+      border-bottom-width: 7px;
+      border-radius: 18px;
+      font-weight: 800;
+      transition: transform 0.08s ease, border-bottom-width 0.08s ease, filter 0.15s ease, box-shadow 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-arcade::after {
+      content: ""; position: absolute; left: 10px; right: 10px; top: 3px; height: 32%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.34), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .btn-arcade:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(4px);
+      border-bottom-width: 3px;
+    }
+    .btn-arcade:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-opt {
+      border: 3px solid #12142f;
+      border-bottom-width: 8px;
+      border-radius: 22px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s cubic-bezier(.22,1.2,.36,1), opacity 0.35s ease, filter 0.35s ease, box-shadow 0.25s ease, border-bottom-width 0.08s ease;
+      cursor: pointer;
+    }
+    .btn-opt::before {
+      content: ""; position: absolute; left: 12px; right: 12px; top: 4px; height: 28%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.28), rgba(255,255,255,0));
+      pointer-events: none;
+    }
+    .btn-opt.opt-a { background: var(--opt-a); border-bottom-color: var(--opt-a-dark); color: #fff; }
+    .btn-opt.opt-b { background: var(--opt-b); border-bottom-color: var(--opt-b-dark); color: #fff; }
+    .btn-opt.opt-c { background: var(--opt-c); border-bottom-color: var(--opt-c-dark); color: #16183a; }
+    .btn-opt.opt-d { background: var(--opt-d); border-bottom-color: var(--opt-d-dark); color: #fff; }
+    .btn-opt.dimmed { opacity: 0.3; filter: grayscale(0.55); transform: scale(0.97); }
+    .btn-opt.winner {
+      transform: scale(1.03);
+      box-shadow: 0 0 0 5px #fde047, 0 0 36px rgba(250, 204, 21, 0.8);
+      z-index: 4;
+    }
+    .btn-opt.learn-correct {
+      transform: scale(1.025);
+      box-shadow: 0 0 0 5px #fde047, 0 0 34px rgba(250, 204, 21, 0.92);
+      z-index: 4;
+    }
+    .btn-opt.learn-wrong {
+      background: #788296 !important;
+      border-bottom-color: #4f586b !important;
+      color: #e2e8f0 !important;
+      opacity: 0.72;
+      filter: grayscale(0.85);
+    }
+
+    /* Mascot tile animations */
+    .mascot-bob { animation: mBob 2.8s ease-in-out infinite; }
+    @keyframes mBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-3px); }
+    }
+    .mascot-pop { animation: mPop 0.42s cubic-bezier(.22,1.5,.36,1); }
+    @keyframes mPop {
+      0% { transform: scale(0.6) rotateY(90deg); }
+      60% { transform: scale(1.16) rotateY(-8deg); }
+      100% { transform: scale(1) rotateY(0); }
+    }
+    .mascot-jump { animation: mJump 0.7s ease-in-out infinite alternate; }
+    @keyframes mJump {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-8px) scale(1.08); }
+    }
+    .mascot-wobble { animation: mWobble 0.55s ease; }
+    @keyframes mWobble {
+      0%,100% { transform: rotate(0); }
+      20% { transform: rotate(-10deg); }
+      45% { transform: rotate(10deg); }
+      70% { transform: rotate(-6deg); }
+    }
+
+    .boss-float { animation: bFloat 3.2s ease-in-out infinite; }
+    @keyframes bFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    .boss-hit { animation: bHit 0.45s ease; }
+    @keyframes bHit {
+      0%, 100% { transform: translateX(0); filter: brightness(1); }
+      20% { transform: translateX(-10px); filter: brightness(2.4); }
+      45% { transform: translateX(10px); filter: brightness(1.8); }
+      70% { transform: translateX(-6px); filter: brightness(1.3); }
+    }
+
+    .title-float { animation: tFloat 3.6s ease-in-out infinite; }
+    @keyframes tFloat {
+      0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+      50% { transform: translateY(-6px) rotate(0.6deg); }
+    }
+
+    .dmg-float {
+      position: absolute; pointer-events: none; z-index: 25;
+      font-family: 'Titan One', cursive;
+      text-shadow: 0 4px 0 #12142f, 0 0 18px rgba(250,204,21,0.75);
+      animation: dmgRise 1.25s ease-out forwards;
+    }
+    @keyframes dmgRise {
+      0% { transform: translateY(0) scale(0.55); opacity: 0; }
+      20% { transform: translateY(-16px) scale(1.2); opacity: 1; }
+      100% { transform: translateY(-76px) scale(0.95); opacity: 0; }
+    }
+
+    .screen-shake { animation: sShake 0.38s ease; }
+    @keyframes sShake {
+      0%,100% { transform: translate(0,0); }
+      20% { transform: translate(-7px, 4px); }
+      40% { transform: translate(7px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+
+    .confetti-piece {
+      position: fixed; top: -18px; width: 10px; height: 14px; border-radius: 3px;
+      pointer-events: none; z-index: 60;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      to { transform: translateY(108vh) rotate(720deg); opacity: 0.9; }
+    }
+
+    .panel-glass {
+      background: rgba(20, 24, 62, 0.86);
+      border: 3px solid rgba(165, 180, 252, 0.35);
+      backdrop-filter: blur(10px);
+    }
+
+    .scroll-clean::-webkit-scrollbar { width: 7px; height: 7px; }
+    .scroll-clean::-webkit-scrollbar-thumb { background: rgba(165,180,252,0.4); border-radius: 99px; }
+    .scroll-clean::-webkit-scrollbar-track { background: transparent; }
+
+    /* Print styling for A4 cards */
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; overflow: visible !important; height: auto !important; }
+      #arcade-bg, #top-hud, #app-footer, #toast-wrap, .no-print { display: none !important; }
+      #app-shell { position: static !important; height: auto !important; overflow: visible !important; }
+      #view-cards { display: block !important; overflow: visible !important; padding: 0 !important; }
+      .print-a4-card {
+        page-break-after: always;
+        break-after: page;
+        width: 190mm !important;
+        height: 274mm !important;
+        margin: 0 auto !important;
+        box-shadow: none !important;
+        border: 1px dashed #cbd5e1 !important;
+      }
+    }
+
+    .card-title-shadow {
+      text-shadow: 0 5px 0 #1e1b4b, 0 8px 24px rgba(0,0,0,0.45);
+    }
+
+    /* Fullscreen safe padding */
+    #app-shell {
+      position: relative; z-index: 2;
+      width: 100vw; height: 100dvh;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      overflow: hidden;
+    }
+
+    /* Adaptive 40-mascot grid on Live TV */
+    #mascot-strip {
+      display: grid;
+      grid-template-columns: repeat(20, minmax(0, 1fr));
+      gap: 4px;
+    }
+    @media (max-width: 1080px) {
+      #mascot-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      #mascot-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    }
+
+    .pulse-glow { animation: pGlow 1.8s ease-in-out infinite; }
+    @keyframes pGlow {
+      0%,100% { box-shadow: 0 0 0 0 rgba(52,211,153,0.45); }
+      50% { box-shadow: 0 0 18px 4px rgba(52,211,153,0.75); }
+    }
+
+    /* Protected height scaling: Short Laptops + Balanced iPad + Big Smartboards */
+    #question-card { min-height: 118px; }
+    @media (max-height: 700px) {
+      #top-hud { padding-top: 4px; padding-bottom: 4px; }
+      #view-live { gap: 5px; padding: 5px 8px; }
+      #options-grid { gap: 6px; }
+      #options-grid .btn-opt { min-height: 42px !important; padding-top: 4px; padding-bottom: 4px; border-bottom-width: 5px; }
+      #boss-arena-bar, #team-scores-bar > div { padding-top: 2px; padding-bottom: 2px; }
+      #mascot-strip { gap: 3px; }
+      #mascot-strip svg { max-height: 22px; max-width: 22px; }
+      #app-footer { padding-top: 2px; padding-bottom: 2px; font-size: 9px; }
+    }
+    @media (min-height: 820px) {
+      #options-grid .btn-opt { min-height: 76px; padding: 12px 22px; }
+      #question-card { padding: 20px 26px; }
+    }
+
+    /* Premium Mode-Adaptive Countdown Overlay */
+    #round-overlay {
+      position: fixed; inset: 0; z-index: 55;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(30,27,75,0.72), rgba(10,13,34,0.86));
+      backdrop-filter: blur(6px);
+      transition: opacity 0.28s ease;
+    }
+    #round-overlay.hidden { display: none !important; }
+    .cd-pop {
+      animation: cdPop 0.48s cubic-bezier(.22,1.55,.36,1) both;
+    }
+    @keyframes cdPop {
+      0% { transform: scale(0.32) rotate(-8deg); opacity: 0; }
+      65% { transform: scale(1.12) rotate(2deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .cd-clash {
+      animation: cdClash 0.42s cubic-bezier(.2,1.3,.35,1) both;
+    }
+    @keyframes cdClash {
+      0% { transform: translateX(-110%) skewX(-10deg); opacity: 0; }
+      70% { transform: translateX(4%) skewX(-6deg); opacity: 1; }
+      100% { transform: translateX(0) skewX(-6deg); opacity: 1; }
+    }
+    body.calm-mode .cd-pop,
+    body.calm-mode .cd-clash {
+      animation: cdCalm 0.35s ease both !important;
+    }
+    @keyframes cdCalm {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .cd-ring {
+      animation: cdRing 0.65s ease-out both;
+    }
+    @keyframes cdRing {
+      0% { transform: scale(0.4); opacity: 0.9; }
+      100% { transform: scale(2.2); opacity: 0; }
+    }
+
+    /* Option 2 Premium Glassmorphism Finale Pop-Up */
+    #finale-overlay {
+      position: fixed; inset: 0; z-index: 58;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      background: radial-gradient(circle at center, rgba(49, 46, 129, 0.55), rgba(7, 10, 28, 0.80));
+      backdrop-filter: blur(10px);
+    }
+    #finale-overlay.hidden { display: none !important; }
+    .finale-glass {
+      position: relative; overflow: hidden;
+      width: 100%; max-width: 470px;
+      border-radius: 32px; padding: 28px 24px 24px;
+      background: linear-gradient(155deg, rgba(255,255,255,0.16) 0%, rgba(30,27,75,0.72) 48%, rgba(15,23,42,0.88) 100%);
+      backdrop-filter: blur(20px) saturate(140%);
+      border: 3px solid rgba(255,255,255,0.28);
+      box-shadow: 0 28px 70px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.38);
+      animation: finaleSpring 0.55s cubic-bezier(.2,1.45,.32,1) both;
+    }
+    .finale-glass.mode-individual { box-shadow: 0 0 0 3px rgba(250,204,21,0.75), 0 0 46px rgba(250,204,21,0.38), 0 28px 70px rgba(0,0,0,0.55); }
+    .finale-glass.mode-team { box-shadow: 0 0 0 3px rgba(56,189,248,0.78), 0 0 48px rgba(244,114,182,0.38), 0 28px 70px rgba(0,0,0,0.55); }
+    .finale-glass.mode-boss { box-shadow: 0 0 0 3px rgba(232,121,249,0.80), 0 0 50px rgba(168,85,247,0.45), 0 28px 70px rgba(0,0,0,0.55); }
+    @keyframes finaleSpring {
+      0% { transform: scale(0.68) translateY(26px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .finale-rays {
+      position: absolute; left: 50%; top: 34%; width: 420px; height: 420px;
+      margin-left: -210px; margin-top: -210px;
+      background: repeating-conic-gradient(from 0deg, rgba(253,224,71,0.20) 0deg 14deg, transparent 14deg 30deg);
+      mask-image: radial-gradient(circle, black 10%, transparent 66%);
+      animation: finaleSpin 18s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes finaleSpin { to { transform: rotate(360deg); } }
+    .finale-hero-bounce { animation: fHero 2.1s ease-in-out infinite alternate; }
+    @keyframes fHero {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-7px) scale(1.06); }
+    }
+    .btn-sheen { position: relative; overflow: hidden; }
+    .btn-sheen::before {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 45%;
+      left: -60%;
+      background: linear-gradient(105deg, transparent 0%, rgba(255,255,255,0.48) 50%, transparent 100%);
+      animation: sheenSweep 2.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes sheenSweep {
+      0%, 55% { left: -60%; }
+      100% { left: 135%; }
+    }
+    body.calm-mode .finale-rays,
+    body.calm-mode .finale-hero-bounce,
+    body.calm-mode .btn-sheen::before { animation: none !important; }
+    body.calm-mode .finale-glass { animation: cdCalm 0.35s ease both !important; }
+
+    /* Boss Challenge Effects (Shield, Counterattack, Phase 2) */
+    @keyframes glitchShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 3px); }
+      30% { transform: translate(7px, -4px); }
+      45% { transform: translate(-6px, -2px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-4px, 2px); }
+    }
+    .glitch-shake { animation: glitchShake 0.45s cubic-bezier(.36,.07,.19,.97); }
+    .glitch-flash::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 65;
+      background: radial-gradient(circle, rgba(244,63,94,0.22), rgba(225,29,72,0.52));
+      animation: glitchFlashFade 0.55s ease-out forwards;
+    }
+    @keyframes glitchFlashFade { from { opacity: 1; } to { opacity: 0; } }
+    .boss-shielded {
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.85), 0 0 24px rgba(56,189,248,0.55) !important;
+    }
+    .boss-phase2 {
+      background: linear-gradient(90deg, rgba(88,28,135,0.92), rgba(159,18,57,0.92)) !important;
+      box-shadow: 0 0 0 2px rgba(244,63,94,0.9), 0 0 28px rgba(244,63,94,0.55) !important;
+    }
+
+    /* Team Reveal Glassmorphism Modal */
+    #team-reveal-overlay {
+      position: fixed; inset: 0; z-index: 75;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+      background: rgba(9, 11, 30, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+    #team-reveal-overlay.hidden { display: none !important; }
+    .team-reveal-card {
+      position: relative; width: min(96vw, 960px); max-height: 90vh;
+      display: flex; flex-direction: column;
+      border-radius: 28px; border: 2px solid rgba(129,140,248,0.55);
+      background: linear-gradient(155deg, rgba(30,27,75,0.94), rgba(15,23,42,0.96));
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.18);
+      padding: 18px 20px; overflow: hidden;
+      animation: finalePopIn 0.34s cubic-bezier(.22,1.25,.36,1);
+    }
+    @keyframes finalePopIn {
+      from { opacity: 0; transform: scale(0.92) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .team-chip-num {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 12px;
+      background: rgba(15,23,42,0.78);
+      border: 1.5px solid rgba(255,255,255,0.16);
+      font-family: 'Fredoka', sans-serif; font-weight: 700;
+      font-size: 13px; color: #fff;
+    }
+
+  </style>
+</head>
+<body data-phase="lobby">
+  <!-- LIVE MOVING BACKGROUND -->
+  <div id="arcade-bg" aria-hidden="true">
+    <div class="bg-aurora"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-horizon"></div>
+    <div class="bg-spotlight left"></div>
+    <div class="bg-spotlight right"></div>
+    <div class="bg-orb" style="width:36vw;height:36vw;top:-10%;left:-6%;background:#6366f1;"></div>
+    <div class="bg-orb" style="width:34vw;height:34vw;bottom:-12%;right:-4%;background:#ec4899;animation-delay:-5s;"></div>
+    <div class="bg-orb" style="width:26vw;height:26vw;top:35%;right:18%;background:#06b6d4;animation-delay:-9s;"></div>
+    <div id="bg-floaters"></div>
+    <div id="bg-stars"></div>
+  </div>
+
+  <!-- MAIN ZERO-SCROLL VIEWPORT SHELL -->
+  <div id="app-shell">
+    <!-- TOP HUD BAR -->
+    <header id="top-hud" class="flex items-center justify-between gap-2 px-3 sm:px-5 py-2 border-b-2 border-indigo-400/20 bg-slate-950/60 backdrop-blur-md min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btn-home" class="btn-arcade bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm flex items-center gap-1.5 shrink-0" title="Home">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10h14V10"/></svg>
+          <span class="hidden md:inline font-title tracking-wide text-amber-300">CardPop</span>
+        </button>
+        <div id="hud-room-pill" class="hidden items-center gap-1.5 bg-cyan-500/20 border-2 border-cyan-300/60 rounded-full px-2.5 py-1 text-xs sm:text-sm font-num text-cyan-200 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="hud-room-text">ROOM 4821</span>
+        </div>
+        <div id="hud-q-pill" class="hidden items-center gap-1 bg-amber-400 text-slate-900 border-2 border-slate-900 rounded-full px-2.5 py-1 text-xs sm:text-sm font-num font-bold shrink-0">
+          ⭐ <span id="hud-q-text">Q 1/5</span>
+        </div>
+        <span class="hidden lg:inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/40 text-emerald-300 shrink-0">
+          DEMO · LOCAL
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Bilingual Toggle (Instructions ONLY) -->
+        <button id="btn-lang" class="btn-arcade bg-slate-800 text-cyan-200 border-slate-950 px-2.5 py-1.5 text-[11px] sm:text-xs font-zh whitespace-nowrap" title="Instruction Language">
+          EN + 中文
+        </button>
+        <!-- Calm Mode Toggle -->
+        <button id="btn-calm" class="btn-arcade bg-slate-800 text-indigo-100 border-slate-950 px-2.5 py-1.5 text-[11px] sm:text-xs flex items-center gap-1 whitespace-nowrap" title="Calm Mode">
+          <span id="calm-icon">✨</span><span class="hidden sm:inline" id="calm-label">Alive</span>
+        </button>
+        <!-- Audio Settings / Mute -->
+        <button id="btn-audio" class="btn-arcade bg-slate-800 text-amber-300 border-slate-950 px-2.5 py-1.5 text-xs flex items-center gap-1" title="Audio Controls">
+          <span id="audio-icon">🔊</span>
+        </button>
+        <!-- Fullscreen Toggle -->
+        <button id="btn-fullscreen" class="btn-arcade bg-indigo-500 text-white border-indigo-950 px-2.5 py-1.5 text-xs flex items-center gap-1" title="Fullscreen">
+          <svg id="fs-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA (ZERO-SCROLL SWITCHABLE VIEWS) -->
+    <main class="relative min-h-0 min-w-0 overflow-hidden">
+
+      <!-- VIEW 1: ARCADE HUB -->
+      <section id="view-hub" class="w-full h-full flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="w-full max-w-5xl flex flex-col items-center gap-3 sm:gap-4">
+          <div class="text-center w-full flex flex-col items-center">
+            <div class="flex items-center justify-center gap-2 sm:gap-5 w-full max-w-2xl">
+              <div id="hub-peeker-left" class="hidden sm:block mascot-bob shrink-0"></div>
+              <div class="title-float w-full max-w-[440px]">
+                <svg viewBox="0 0 560 120" class="w-full h-auto overflow-visible" role="img" aria-label="CARDPOP">
+                  <defs>
+                    <linearGradient id="cardpopGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#fef08a"/>
+                      <stop offset="38%" stop-color="#fbbf24"/>
+                      <stop offset="72%" stop-color="#fb7185"/>
+                      <stop offset="100%" stop-color="#ec4899"/>
+                    </linearGradient>
+                    <linearGradient id="cardpopHighlight" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+                      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                    </linearGradient>
+                    <filter id="logoGlow" x="-15%" y="-25%" width="130%" height="150%">
+                      <feDropShadow dx="0" dy="8" stdDeviation="0" flood-color="#141438"/>
+                      <feDropShadow dx="0" dy="0" stdDeviation="10" flood-color="#f472b6" flood-opacity="0.55"/>
+                    </filter>
+                  </defs>
+                  <!-- Orbiting sparkles -->
+                  <path d="M28 30 L32 42 L44 46 L32 50 L28 62 L24 50 L12 46 L24 42 Z" fill="#fef08a" stroke="#141438" stroke-width="2.5"/>
+                  <path d="M530 22 L534 32 L544 36 L534 40 L530 50 L526 40 L516 36 L526 32 Z" fill="#22d3ee" stroke="#141438" stroke-width="2.5"/>
+                  <circle cx="52" cy="88" r="6" fill="#34d399" stroke="#141438" stroke-width="2.5"/>
+                  <circle cx="512" cy="84" r="5" fill="#fb923c" stroke="#141438" stroke-width="2.5"/>
+                  <!-- Thick outer stroke behind bright gradient fill -->
+                  <g filter="url(#logoGlow)">
+                    <text x="280" y="88" text-anchor="middle" font-family="Titan One, Fredoka, sans-serif" font-size="88" letter-spacing="3"
+                      fill="url(#cardpopGrad)" stroke="#141438" stroke-width="14" stroke-linejoin="round" style="paint-order: stroke fill;">CARDPOP</text>
+                    <text x="280" y="88" text-anchor="middle" font-family="Titan One, Fredoka, sans-serif" font-size="88" letter-spacing="3"
+                      fill="url(#cardpopHighlight)" clip-path="inset(0 0 54% 0)" opacity="0.55">CARDPOP</text>
+                  </g>
+                </svg>
+              </div>
+              <div id="hub-peeker-right" class="hidden sm:block mascot-bob shrink-0" style="animation-delay:-1.2s"></div>
+            </div>
+            <p class="-mt-1 text-sm sm:text-lg font-extrabold tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_0_#141438]">
+              Flip it. Lock it. Win it!
+            </p>
+            <p id="hub-subtitle" class="text-xs sm:text-sm text-cyan-100/95 mt-0.5 font-zh font-bold"></p>
+          </div>
+
+          <!-- Quick Launch Setup Card -->
+          <div class="panel-glass rounded-3xl p-3 sm:p-4 w-full shadow-2xl">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
+              <div class="flex flex-col gap-1">
+                <label class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300 font-zh">Players / 遊玩人數 (1–40)</label>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-players-minus" class="btn-arcade bg-slate-800 text-white border-slate-950 w-10 h-[38px] text-lg font-num leading-none">−</button>
+                  <div id="hub-player-count" class="flex-1 text-center bg-slate-900/90 border-2 border-indigo-400/50 rounded-xl py-1.5 font-num text-base font-bold text-amber-300">20 Cards</div>
+                  <button id="btn-players-plus" class="btn-arcade bg-slate-800 text-white border-slate-950 w-10 h-[38px] text-lg font-num leading-none">+</button>
+                  <button id="btn-open-attendance" class="btn-arcade bg-purple-500 text-white border-purple-800 px-2.5 h-[38px] text-xs whitespace-nowrap" title="Mark Absent Cards">👥 Absent</button>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300 font-zh" data-i18n="selectDeck"></label>
+                <select id="hub-deck-select" class="bg-slate-900/90 border-2 border-indigo-400/50 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none focus:border-amber-400"></select>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-cyan-300 font-zh" data-i18n="selectMode"></label>
+                <select id="hub-mode-select" class="bg-slate-900/90 border-2 border-indigo-400/50 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none focus:border-amber-400">
+                  <option value="individual">🏆 Individual Arcade</option>
+                  <option value="team">⚔️ Team vs. Team (4 Squads)</option>
+                  <option value="boss">🤖 Co-op Boss Battle</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-2.5 border-t border-indigo-400/20 text-xs">
+              <div class="flex flex-wrap items-center gap-3">
+                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-indigo-100">
+                  <input id="opt-shuffle-q" type="checkbox" class="accent-amber-400 w-4 h-4 rounded" />
+                  <span data-i18n="shuffleQ"></span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-indigo-100">
+                  <input id="opt-shuffle-c" type="checkbox" class="accent-amber-400 w-4 h-4 rounded" />
+                  <span data-i18n="shuffleC"></span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer font-bold text-amber-300">
+                  <input id="opt-x2-round" type="checkbox" checked class="accent-amber-400 w-4 h-4 rounded" />
+                  <span data-i18n="x2Round"></span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2 text-indigo-200 font-num">
+                <span id="hub-class-xp" class="bg-indigo-900/80 border border-indigo-400/40 rounded-full px-2.5 py-0.5 text-amber-300"></span>
+              </div>
+            </div>
+
+            <!-- Team Mode Setup Row (Auto Team Generator + Attendance) -->
+            <div id="hub-team-setup" class="hidden mt-2.5 pt-2.5 border-t border-indigo-400/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-cyan-300">Teams:</span>
+                <select id="hub-team-count" class="bg-slate-900 border-2 border-indigo-400/50 rounded-lg px-2 py-1 text-white font-bold">
+                  <option value="2">2 Teams</option>
+                  <option value="3">3 Teams</option>
+                  <option value="4" selected>4 Teams</option>
+                </select>
+                <span id="hub-absent-summary" class="font-num text-amber-300 bg-slate-900/70 border border-amber-400/30 rounded-full px-2 py-0.5">0 absent</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="btn-view-teams" class="btn-arcade bg-sky-500 text-white border-sky-800 px-3 py-1 text-xs font-zh">👀 View Groups / 查看分組</button>
+                <button id="btn-open-team-gen" class="btn-arcade bg-purple-500 text-white border-purple-800 px-3 py-1 text-xs font-zh">👥 Setup & Generate Teams / 分隊設定</button>
+              </div>
+            </div>
+
+            <!-- Boss Mode Challenge Setup Row -->
+            <div id="hub-boss-setup" class="hidden mt-2.5 pt-2.5 border-t border-rose-400/25 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-rose-300 font-zh">🤖 Boss Difficulty / 魔王難度:</span>
+                <select id="hub-boss-diff" class="bg-slate-900 border-2 border-rose-400/50 rounded-lg px-2.5 py-1 text-white font-bold">
+                  <option value="normal">Normal (×100 HP)</option>
+                  <option value="hard">Hard (×125 HP)</option>
+                  <option value="nightmare">Nightmare (×150 HP)</option>
+                </select>
+              </div>
+              <span class="text-[11px] font-bold text-amber-200/90 font-zh">🛡️ Plasma Shield · ⚡ Counter-Heal · 🤖 Phase 2 Reboot</span>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2.5 justify-center">
+              <button id="btn-launch-game" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-6 sm:px-9 py-2.5 sm:py-3 text-base sm:text-lg font-title tracking-wide flex items-center gap-2">
+                ▶ <span data-i18n="startGame"></span>
+              </button>
+              <button id="btn-hub-connect-remote" class="btn-arcade bg-pink-500 text-white border-pink-800 px-4 py-2.5 text-xs sm:text-sm font-zh flex items-center gap-1.5">
+                📱 Connect Remote / 連線遙控
+              </button>
+              <button id="btn-open-fullscreen-hub" class="btn-arcade bg-indigo-500 text-white border-indigo-800 px-4 py-2.5 text-xs sm:text-sm font-zh flex items-center gap-1.5">
+                ⛶ <span data-i18n="fullscreen"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Tile Quick Navigation (Classes removed — Players stepper handles attendance!) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full">
+            <button id="nav-decks" class="btn-arcade bg-sky-500 text-white border-sky-800 px-2 py-3 text-center flex flex-col items-center gap-0.5">
+              <span class="text-2xl leading-none mb-0.5">📚</span>
+              <span class="text-xs sm:text-sm font-zh leading-tight" data-i18n-split="deckStudio"></span>
+            </button>
+            <button id="nav-cards" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-2 py-3 text-center flex flex-col items-center gap-0.5">
+              <span class="text-2xl leading-none mb-0.5">🖨️</span>
+              <span class="text-xs sm:text-sm font-zh leading-tight" data-i18n-split="printCards"></span>
+            </button>
+            <button id="nav-mascots" class="btn-arcade bg-pink-500 text-white border-pink-800 px-2 py-3 text-center flex flex-col items-center gap-0.5">
+              <span class="text-2xl leading-none mb-0.5">✨</span>
+              <span class="text-xs sm:text-sm font-zh leading-tight" data-i18n-split="mascotGallery"></span>
+            </button>
+          </div>
+
+          <!-- Mascot Parade Preview -->
+          <div id="hub-mascot-parade" class="flex items-center justify-center gap-2 flex-wrap pt-1"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: LIVE GAME STAGE (STRICT 100% ZERO-SCROLL) -->
+      <section id="view-live" class="hidden w-full h-full grid gap-2 p-2 sm:p-3 min-h-0 min-w-0" style="grid-template-rows: auto minmax(0, 1fr) auto auto;">
+        <!-- Live Sub-Bar — Single crisp non-wrapping row on iPad / Laptop / Smartboard -->
+        <div class="flex items-center justify-between gap-1.5 flex-nowrap min-w-0 overflow-x-auto scroll-clean pb-0.5">
+          <div class="flex items-center gap-1 shrink-0">
+            <span id="live-mode-badge" class="bg-violet-500/90 border-2 border-slate-950 rounded-full px-2.5 py-1 text-[11px] font-extrabold whitespace-nowrap"></span>
+            <span id="live-x2-badge" class="hidden bg-amber-400 text-slate-950 border-2 border-slate-950 rounded-full px-2 py-0.5 text-[10px] font-title whitespace-nowrap">★x2</span>
+            <span id="live-freeze-badge" class="hidden bg-cyan-300 text-slate-950 border-2 border-slate-950 rounded-full px-2 py-0.5 text-[10px] font-extrabold whitespace-nowrap">⏸</span>
+          </div>
+          <!-- Center Header Controls: Reveal / Learn / Next / Scores / End -->
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-hdr-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-2.5 py-1 text-[11px] font-zh whitespace-nowrap">Reveal / 揭曉</button>
+            <button id="btn-hdr-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 px-2.5 py-1 text-[11px] font-zh whitespace-nowrap">🎵 Learn / 學習</button>
+            <span id="live-bgm-paused-pill" class="hidden bg-slate-900/90 border-2 border-cyan-300/70 rounded-full px-2 py-0.5 text-[10px] font-extrabold text-cyan-200 whitespace-nowrap">PAUSED</span>
+            <button id="btn-hdr-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-2.5 py-1 text-[11px] font-zh whitespace-nowrap">Next / 下一題</button>
+            <button id="btn-hdr-scores" class="btn-arcade bg-purple-500 text-white border-purple-800 px-2.5 py-1 text-[11px] font-zh whitespace-nowrap">🏆 Scores / 分數</button>
+            <button id="btn-hdr-end" class="btn-arcade bg-rose-500 text-white border-rose-800 px-2.5 py-1 text-[11px] font-zh whitespace-nowrap">⏹ End / 結束</button>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btn-live-tts" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 px-2 py-1 text-[11px] whitespace-nowrap" title="Read Aloud">🔊 <span class="hidden lg:inline font-zh" data-i18n="readAloud"></span></button>
+            <button id="btn-toggle-remote" class="btn-arcade bg-pink-500 text-white border-pink-800 px-2 py-1 text-[11px] whitespace-nowrap flex items-center gap-1">📱 <span class="hidden lg:inline font-zh" data-i18n="remoteBtn"></span></button>
+          </div>
+        </div>
+
+        <!-- Question + Picture Stage (Flex-col so Question Card ALWAYS keeps full unclipped height!) -->
+        <div id="live-stage" class="relative min-h-0 min-w-0 flex flex-col gap-1.5">
+          <!-- Slim Boss HP Ribbon (Boss Mode Only) -->
+          <div id="boss-arena-bar" class="hidden items-center justify-between gap-2.5 bg-slate-950/80 border-2 border-purple-400/70 rounded-xl px-2.5 py-1 min-w-0 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div id="boss-mini-svg" class="w-8 h-8 boss-float flex items-center justify-center"></div>
+              <span id="boss-name-label" class="font-title text-xs text-pink-300 tracking-wide whitespace-nowrap">GLITCH BOT</span>
+              <span id="boss-status-pill" class="hidden font-num text-[10px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap bg-sky-400/25 border border-sky-300 text-sky-200">🛡️ SHIELD</span>
+            </div>
+            <div class="flex-1 min-w-0 flex items-center gap-2">
+              <div class="flex-1 h-3.5 bg-slate-900 rounded-full border-2 border-slate-950 overflow-hidden">
+                <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-red-500 via-orange-400 to-yellow-300 transition-all duration-500" style="width:100%"></div>
+              </div>
+              <span id="boss-hp-text" class="font-num text-xs font-bold text-amber-200 whitespace-nowrap">0 / 0</span>
+            </div>
+          </div>
+
+          <!-- Slim Team Scores Ribbon (Team Mode Only) -->
+          <div id="team-scores-bar" class="hidden grid grid-cols-4 gap-1.5 shrink-0"></div>
+
+          <!-- Main Bright Question Card (Side-by-Side Picture + Question, ALWAYS spacious!) -->
+          <div id="question-card" class="relative flex-1 bg-[#fffdf7] text-[#16183a] border-4 border-[#12142f] rounded-3xl shadow-2xl flex flex-col p-2.5 sm:p-4 min-h-0 min-w-0 overflow-hidden">
+            <div id="q-split-wrap" class="flex-1 min-h-0 w-full flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-5 overflow-hidden">
+              <div id="q-visual-wrap" class="sm:w-[34%] h-full max-h-[44%] sm:max-h-full w-full flex items-center justify-center rounded-2xl bg-indigo-50 border-indigo-200/80 p-2 overflow-hidden shrink-0" style="border-width:3px;"></div>
+              <div class="sm:flex-1 min-w-0 min-h-0 h-full w-full flex items-center justify-center px-2 sm:px-4">
+                <div id="q-text" class="font-quiz font-bold text-center sm:text-left leading-tight break-words w-full" style="font-size: clamp(1.4rem, 3.4vw, 3.2rem);"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating Boss Laser Overlay SVG -->
+          <svg id="laser-overlay" class="pointer-events-none hidden absolute inset-0 w-full h-full z-20" viewBox="0 0 1000 500" preserveAspectRatio="none"></svg>
+        </div>
+
+        <!-- 2x2 Tactile Arcade Option Grid -->
+        <div id="options-grid" class="grid grid-cols-2 gap-2 sm:gap-3 min-h-0"></div>
+
+        <!-- Adaptive 40-Mascot Lock Strip -->
+        <div class="bg-slate-950/70 border-2 border-indigo-400/35 rounded-2xl p-1.5 sm:p-2 min-w-0">
+          <div class="flex items-center justify-between px-1 mb-1 text-[11px] sm:text-xs font-bold gap-2">
+            <span class="text-cyan-300 font-zh truncate" data-i18n="lockedStripTitle"></span>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-quick-demo-votes" class="btn-arcade bg-sky-500 text-white border-sky-800 px-2 py-0.5 text-[10px] leading-none" title="Simulate 40 student scans">🎭 Demo Scans</button>
+              <span id="live-locked-count" class="font-num text-emerald-300">0 / 40</span>
+            </div>
+          </div>
+          <div id="mascot-strip"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PODIUM / RESULTS / REPORT -->
+      <section id="view-results" class="hidden w-full h-full flex flex-col items-center justify-start p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="w-full max-w-5xl flex flex-col gap-3">
+          <div class="text-center">
+            <div id="res-kicker" class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-amber-300"></div>
+            <h2 id="res-title" class="font-title text-3xl sm:text-5xl text-white card-title-shadow mt-0.5"></h2>
+          </div>
+
+          <!-- Podium / Boss Victory Panel -->
+          <div id="res-hero-panel" class="panel-glass rounded-3xl p-4 sm:p-5"></div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap justify-center gap-2.5">
+            <button id="btn-replay-missed" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-4 py-2 text-sm font-zh"></button>
+            <button id="btn-export-report" class="btn-arcade bg-sky-500 text-white border-sky-800 px-4 py-2 text-sm font-zh"></button>
+            <button id="btn-res-home" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-5 py-2 text-sm font-zh"></button>
+          </div>
+
+          <!-- Question Accuracy Mini Report -->
+          <div class="panel-glass rounded-3xl p-4">
+            <h3 class="font-title text-base text-cyan-300 mb-2 font-zh" data-i18n="miniReport"></h3>
+            <div id="res-report-table" class="overflow-x-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: DECK STUDIO (UNLIMITED QUESTIONS + IMPORT/EXPORT) -->
+      <section id="view-decks" class="hidden w-full h-full p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="max-w-6xl mx-auto flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-title text-2xl sm:text-3xl text-amber-300 font-zh" data-i18n="deckStudio"></h2>
+              <p class="text-xs text-indigo-200 font-zh" data-i18n="deckNote"></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-new-deck" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-3 py-1.5 text-xs font-zh">+ <span data-i18n="newDeck"></span></button>
+              <button id="btn-export-json" class="btn-arcade bg-sky-500 text-white border-sky-800 px-3 py-1.5 text-xs">⬇ JSON</button>
+              <button id="btn-export-csv" class="btn-arcade bg-indigo-500 text-white border-indigo-800 px-3 py-1.5 text-xs">⬇ CSV</button>
+              <label class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-3 py-1.5 text-xs cursor-pointer">
+                ⬆ Import JSON/CSV
+                <input id="input-import-file" type="file" accept=".json,.csv" class="hidden" />
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <!-- Deck List -->
+            <div class="panel-glass rounded-2xl p-3 flex flex-col gap-2">
+              <div class="text-xs font-bold uppercase text-cyan-300" data-i18n="yourDecks"></div>
+              <div id="deck-list" class="flex flex-col gap-2"></div>
+            </div>
+
+            <!-- Question Editor + List -->
+            <div class="lg:col-span-2 panel-glass rounded-2xl p-3 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <input id="deck-title-input" class="bg-slate-900 border-2 border-indigo-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-white flex-1 min-w-[180px]" placeholder="Deck title..." />
+                <button id="btn-add-question" class="btn-arcade bg-pink-500 text-white border-pink-800 px-3 py-1.5 text-xs font-zh">+ <span data-i18n="addQuestion"></span></button>
+              </div>
+              <div id="question-editor-list" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto scroll-clean pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: CLASS MANAGER -->
+      <section id="view-classes" class="hidden w-full h-full p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="max-w-6xl mx-auto flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-title text-2xl sm:text-3xl text-purple-300 font-zh" data-i18n="classManager"></h2>
+              <p class="text-xs text-indigo-200 font-zh" data-i18n="classNote"></p>
+            </div>
+            <div class="flex gap-2">
+              <button id="btn-new-class" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-3 py-1.5 text-xs font-zh">+ <span data-i18n="newClass"></span></button>
+              <button id="btn-shuffle-teams" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-3 py-1.5 text-xs font-zh">🔀 <span data-i18n="shuffleTeams"></span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-4 gap-3">
+            <div class="panel-glass rounded-2xl p-3 flex flex-col gap-2" id="class-list-panel"></div>
+            <div class="lg:col-span-3 panel-glass rounded-2xl p-3 flex flex-col gap-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <input id="class-name-input" class="bg-slate-900 border-2 border-indigo-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-white" />
+                <div id="class-star-jar" class="flex items-center gap-2 bg-amber-400/15 border border-amber-400/50 rounded-full px-3 py-1 text-xs font-bold text-amber-300"></div>
+              </div>
+              <div id="roster-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2 max-h-[55vh] overflow-y-auto scroll-clean pr-1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: PRINTABLE A4 ARUCO CARDS -->
+      <section id="view-cards" class="hidden w-full h-full p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="max-w-5xl mx-auto flex flex-col gap-3">
+          <div class="no-print flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-title text-2xl sm:text-3xl text-amber-300 font-zh" data-i18n="printCards"></h2>
+              <p class="text-xs text-indigo-200 font-zh" data-i18n="printNote"></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs font-bold text-cyan-200 flex items-center gap-1.5">
+                <span data-i18n="reprintLabel"></span>
+                <select id="card-filter-select" class="bg-slate-900 border-2 border-indigo-400/50 rounded-lg px-2 py-1 text-white font-num text-xs"></select>
+              </label>
+              <button id="btn-do-print" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-4 py-1.5 text-xs font-zh">🖨️ Print A4</button>
+            </div>
+          </div>
+          <div id="cards-preview-wrap" class="flex flex-col items-center gap-5 pb-6"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: ALL 40 MASCOTS GALLERY -->
+      <section id="view-mascots" class="hidden w-full h-full p-3 sm:p-5 overflow-y-auto scroll-clean">
+        <div class="max-w-6xl mx-auto flex flex-col gap-3">
+          <div class="text-center">
+            <h2 class="font-title text-2xl sm:text-4xl text-pink-300">40 Arcade Mascot Avatars</h2>
+            <p class="text-xs sm:text-sm text-indigo-200">Every reusable card (#01–#40) gets its own unique glossy character shown on every board!</p>
+          </div>
+          <div id="mascot-gallery-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-2.5"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SUBTLE CTTO FOOTER -->
+    <footer id="app-footer" class="text-center py-1 px-2 text-[10px] sm:text-[11px] font-bold tracking-wide text-indigo-200/60 bg-slate-950/45 border-t border-indigo-400/15">
+      Made by Teacher Mikee · CardPop Demo
+    </footer>
+  </div>
+
+  <!-- SIMULATED PHONE / iPAD REMOTE DRAWER -->
+  <aside id="remote-drawer" class="no-print hidden fixed right-2 bottom-2 top-14 sm:w-[360px] left-2 sm:left-auto z-40 panel-glass rounded-3xl shadow-2xl flex flex-col overflow-hidden border-4 border-slate-950">
+    <div class="flex items-center justify-between px-3 py-2 bg-slate-950/75 border-b-2 border-indigo-400/25">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">📱</span>
+        <div>
+          <div class="font-title text-xs text-amber-300 tracking-wide">iPAD / PHONE REMOTE</div>
+          <div class="text-[10px] text-cyan-300 font-num" id="remote-room-label">ROOM 4821 · SIMULATOR</div>
+        </div>
+      </div>
+      <button id="btn-close-remote" class="btn-arcade bg-slate-800 text-white px-2.5 py-0.5 text-xs">✕</button>
+    </div>
+
+    <div class="p-2.5 flex flex-col gap-2 overflow-y-auto scroll-clean flex-1">
+      <!-- Live Privacy Peek -->
+      <div class="bg-slate-900/90 border border-indigo-400/35 rounded-2xl p-2">
+        <div class="flex justify-between text-[10px] font-bold text-indigo-300 mb-1">
+          <span>TEACHER PEEK (Hidden on TV)</span>
+          <span id="remote-scan-count" class="font-num text-emerald-300">0/40</span>
+        </div>
+        <div id="remote-peek-bars" class="grid grid-cols-4 gap-1.5 text-center text-[11px] font-num font-bold"></div>
+      </div>
+
+      <!-- Simulated Scan Actions -->
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-sim-wave" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-2 text-xs font-zh">📷 Scan Wave (+10)</button>
+        <button id="btn-sim-all" class="btn-arcade bg-sky-500 text-white border-sky-800 py-2 text-xs font-zh">⚡ Scan All Remaining</button>
+      </div>
+
+      <!-- Primary Remote Controls -->
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-remote-reveal" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 py-2.5 text-xs font-zh">👁️ Reveal / 揭曉</button>
+        <button id="btn-remote-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-2.5 text-xs font-zh">⏭ Next / 下一題</button>
+        <button id="btn-remote-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-2 text-xs font-zh col-span-2">🎵 Learn Mode / 學習討論</button>
+        <button id="btn-remote-freeze" class="btn-arcade bg-indigo-500 text-white border-indigo-800 py-2 text-xs font-zh">⏸ Freeze</button>
+        <button id="btn-remote-lucky" class="btn-arcade bg-purple-500 text-white border-purple-800 py-2 text-xs font-zh">🎲 Lucky Pick</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <button id="btn-remote-reset-q" class="btn-arcade bg-orange-500 text-white border-orange-800 py-1.5 text-[11px] font-zh">🔓 Reset Q</button>
+        <button id="btn-remote-end" class="btn-arcade bg-rose-600 text-white border-rose-900 py-1.5 text-[11px] font-zh">⏹ End Game</button>
+      </div>
+
+      <!-- Quick Manual Tap-to-Lock 40-Card Drawer -->
+      <div class="bg-slate-900/80 border border-indigo-400/30 rounded-2xl p-2">
+        <div class="text-[10px] font-bold text-cyan-200 mb-1.5">TAP ANY MASCOT TO LOCK / UNLOCK OR MARK ABSENT</div>
+        <div id="remote-card-grid" class="grid grid-cols-5 gap-1.5 max-h-44 overflow-y-auto scroll-clean pr-0.5"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AUDIO POPOVER -->
+  <div id="audio-popover" class="hidden fixed right-3 top-14 z-50 panel-glass rounded-2xl p-3 w-64 shadow-2xl border-2 border-amber-300/60">
+    <div class="flex items-center justify-between mb-2">
+      <span class="font-title text-xs text-amber-300">AUDIO ENGINE</span>
+      <button id="btn-mute-all" class="btn-arcade bg-slate-800 text-xs px-2 py-0.5 text-white"></button>
+    </div>
+    <div class="flex flex-col gap-2 text-xs">
+      <label class="flex flex-col gap-0.5">
+        <span class="text-indigo-200 font-bold">BGM Volume</span>
+        <input id="slider-bgm" type="range" min="0" max="100" value="35" class="accent-cyan-400" />
+      </label>
+      <label class="flex flex-col gap-0.5">
+        <span class="text-indigo-200 font-bold">SFX Volume</span>
+        <input id="slider-sfx" type="range" min="0" max="100" value="75" class="accent-amber-400" />
+      </label>
+      <label class="flex flex-col gap-0.5">
+        <span class="text-indigo-200 font-bold">BGM Vibe</span>
+        <select id="select-vibe" class="bg-slate-900 border border-indigo-400/50 rounded-lg px-2 py-1 text-white">
+          <option value="toybox">Toybox Pop</option>
+          <option value="lofi">Cozy Arcade Lo-Fi</option>
+          <option value="chiptune">Retro Chiptune</option>
+        </select>
+      </label>
+    </div>
+  </div>
+
+  <!-- MODAL (Lucky Pick / Manual Lock / Import Preview) -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="modal-box" class="panel-glass rounded-3xl border-4 border-slate-950 p-4 sm:p-5 max-w-lg w-full shadow-2xl max-h-[85vh] overflow-y-auto scroll-clean"></div>
+  </div>
+
+  <!-- PREMIUM ROUND COUNTDOWN OVERLAY -->
+  <div id="round-overlay" class="hidden" aria-hidden="true"></div>
+
+  <!-- OPTION 2 GLASSMORPHISM FINALE POP-UP -->
+  <div id="finale-overlay" class="hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- TEAM GROUPS REVEAL POP-UP -->
+  <div id="team-reveal-overlay" class="hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- TOAST -->
+  <div id="toast-wrap" class="fixed left-1/2 -translate-x-1/2 top-16 z-50 flex flex-col items-center gap-1.5 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. I18N (INSTRUCTIONS & UI ONLY — QUIZ CONTENT STAYS 100% ENGLISH)
+    // =========================================================================
+    const I18N = {
+      hubSubtitle: { en: "Classroom Arcade Quiz · 40 Reusable Cards", zh: "課堂街機互動問答 · 40 張可重複使用卡片" },
+      selectClass: { en: "Class", zh: "選擇班級" },
+      selectDeck: { en: "Quiz Deck", zh: "選擇題庫" },
+      selectMode: { en: "Game Mode", zh: "遊戲模式" },
+      shuffleQ: { en: "Shuffle Qs", zh: "題目洗牌" },
+      shuffleC: { en: "Shuffle A–D", zh: "選項洗牌" },
+      x2Round: { en: "x2 Star Round", zh: "雙倍星星回合" },
+      startGame: { en: "PLAY!", zh: "開始遊戲" },
+      fullscreen: { en: "Fullscreen", zh: "全螢幕" },
+      deckStudio: { en: "Deck Studio", zh: "題庫管理" },
+      classManager: { en: "Classes", zh: "班級管理" },
+      printCards: { en: "Print Cards", zh: "列印卡片" },
+      mascotGallery: { en: "40 Mascots", zh: "40 吉祥物" },
+      readAloud: { en: "Read", zh: "朗讀" },
+      remoteBtn: { en: "Remote", zh: "遙控器" },
+      lockedStripTitle: { en: "HOLD UP YOUR CARD · LOCKED IN", zh: "請舉起你的卡片 · 已鎖定" },
+      miniReport: { en: "Class Accuracy Mini Report", zh: "班級答題正確率報告" },
+      deckNote: { en: "Unlimited English questions · Local demo ready for Supabase sync", zh: "無限英文題目 · 本機示範版，之後可接 Supabase" },
+      classNote: { en: "Same 40 cards work for every class · Zero reprinting", zh: "同一套 40 張卡片適用所有班級" },
+      printNote: { en: "A4 auto-fit · Mascot + Card # safely outside marker border", zh: "A4 自動縮放列印 · 吉祥物與編號不干擾掃描" },
+      newDeck: { en: "New Deck", zh: "新增題庫" },
+      newClass: { en: "New Class", zh: "新增班級" },
+      shuffleTeams: { en: "Shuffle Teams", zh: "隨機分隊" },
+      addQuestion: { en: "Add Question", zh: "新增題目" },
+      yourDecks: { en: "Your Decks", zh: "我的題庫" },
+      reprintLabel: { en: "Show:", zh: "顯示：" }
+    };
+
+    function t(key) {
+      const e = I18N[key];
+      if (!e) return key;
+      if (state.lang === "en") return e.en;
+      if (state.lang === "zh") return e.zh;
+      return `${e.en} / ${e.zh}`;
+    }
+
+    // =========================================================================
+    // 2. 40 UNIQUE CUTE ARCADE MASCOT AVATARS (#01–#40)
+    // =========================================================================
+    const MASCOT_DATA = [
+      ["Shiba Bot", "#fb923c", "#fed7aa", "dog", "antenna"],
+      ["Boba Slime", "#a855f7", "#e9d5ff", "slime", "boba"],
+      ["Star Frog", "#14b8a6", "#99f6e4", "frog", "star"],
+      ["Cloud Bunny", "#60a5fa", "#e0f2fe", "bunny", "cloud"],
+      ["Dino Sprout", "#34d399", "#d1fae5", "dino", "leaf"],
+      ["Rocket Hamster", "#f59e0b", "#fef3c7", "hamster", "goggles"],
+      ["Pixel Cat", "#fb7185", "#ffe4e6", "cat", "phones"],
+      ["Mango Bear", "#fbbf24", "#fef9c3", "bear", "leaf"],
+      ["Robo Duck", "#38bdf8", "#e0f2fe", "duck", "windup"],
+      ["Cozy Ghost", "#c084fc", "#f3e8ff", "ghost", "bow"],
+      ["Jelly Astro", "#f472b6", "#fce7f3", "jelly", "helmet"],
+      ["Panda Ninja", "#22c55e", "#dcfce7", "panda", "headband"],
+      ["Berry Fox", "#e879f9", "#fae8ff", "fox", "scarf"],
+      ["Sunny Chick", "#facc15", "#fef9c3", "chick", "tuft"],
+      ["Mint Axolotl", "#2dd4bf", "#ccfbf1", "axolotl", "gills"],
+      ["Choco Pup", "#d97706", "#fde68a", "dog", "bandana"],
+      ["Nebula Owl", "#818cf8", "#e0e7ff", "owl", "glasses"],
+      ["Peach Kitty", "#fda4af", "#fff1f2", "cat", "bell"],
+      ["Lemon Bee", "#eab308", "#fef08a", "bee", "wings"],
+      ["Aqua Seal", "#06b6d4", "#cffafe", "seal", "crown"],
+      ["Cocoa Sloth", "#a16207", "#fef3c7", "sloth", "leaf"],
+      ["Fizz Penguin", "#3b82f6", "#dbeafe", "penguin", "bow"],
+      ["Matcha Frog", "#84cc16", "#ecfccb", "frog", "blush"],
+      ["Spark Wolf", "#6366f1", "#e0e7ff", "fox", "antenna"],
+      ["Taro Bunny", "#a78bfa", "#ede9fe", "bunny", "star"],
+      ["Honey Bear", "#f97316", "#ffedd5", "bear", "bow"],
+      ["Turbo Turtle", "#10b981", "#d1fae5", "dino", "goggles"],
+      ["Mochi Seal", "#f43f5e", "#ffe4e6", "seal", "heart"],
+      ["Kiwi Bird", "#65a30d", "#ecfccb", "chick", "glasses"],
+      ["Cloud Pup", "#0ea5e9", "#e0f2fe", "dog", "star"],
+      ["Plum Bat", "#9333ea", "#f3e8ff", "cat", "wings"],
+      ["Coral Crab", "#ef4444", "#fee2e2", "slime", "crown"],
+      ["Soda Dino", "#06b6d4", "#cffafe", "dino", "star"],
+      ["Yuzu Hamster", "#facc15", "#fef9c3", "hamster", "bell"],
+      ["Velvet Panda", "#64748b", "#e2e8f0", "panda", "star"],
+      ["Bubble Otter", "#38bdf8", "#e0f2fe", "bear", "heart"],
+      ["Ginger Fox", "#ea580c", "#ffedd5", "fox", "leaf"],
+      ["Starry Ghost", "#6366f1", "#e0e7ff", "ghost", "star"],
+      ["Glaze Donut", "#ec4899", "#fce7f3", "slime", "sprinkles"],
+      ["Cosmic Owl", "#14b8a6", "#ccfbf1", "owl", "antenna"]
+    ];
+
+    function mascotSVG(cardNum, size = 48) {
+      const idx = Math.max(0, Math.min(39, cardNum - 1));
+      const [name, color, tint, kind, acc] = MASCOT_DATA[idx];
+      let ears = "";
+      if (["cat", "fox", "wolf"].includes(kind)) {
+        ears = `<polygon points="18,30 24,11 35,24" fill="${color}" stroke="#16183a" stroke-width="3.5" stroke-linejoin="round"/><polygon points="46,30 40,11 29,24" fill="${color}" stroke="#16183a" stroke-width="3.5" stroke-linejoin="round"/>`;
+      } else if (kind === "bunny") {
+        ears = `<ellipse cx="23" cy="17" rx="6" ry="13" fill="${tint}" stroke="#16183a" stroke-width="3.5"/><ellipse cx="41" cy="17" rx="6" ry="13" fill="${tint}" stroke="#16183a" stroke-width="3.5"/><ellipse cx="23" cy="17" rx="2.8" ry="8" fill="#fda4af"/><ellipse cx="41" cy="17" rx="2.8" ry="8" fill="#fda4af"/>`;
+      } else if (["bear", "panda", "hamster", "dog"].includes(kind)) {
+        ears = `<circle cx="18" cy="20" r="8" fill="${kind === 'panda' ? '#16183a' : color}" stroke="#16183a" stroke-width="3.5"/><circle cx="46" cy="20" r="8" fill="${kind === 'panda' ? '#16183a' : color}" stroke="#16183a" stroke-width="3.5"/>`;
+      } else if (kind === "frog") {
+        ears = `<circle cx="20" cy="22" r="8" fill="${color}" stroke="#16183a" stroke-width="3.5"/><circle cx="44" cy="22" r="8" fill="${color}" stroke="#16183a" stroke-width="3.5"/>`;
+      } else if (kind === "axolotl") {
+        ears = `<path d="M12 31 L5 24 M11 36 L4 35 M52 31 L59 24 M53 36 L60 35" stroke="#fb7185" stroke-width="5" stroke-linecap="round"/>`;
+      } else if (["owl", "chick", "duck", "penguin"].includes(kind)) {
+        ears = `<path d="M27 17 Q32 8 37 17" fill="${color}" stroke="#16183a" stroke-width="3.2" stroke-linecap="round"/>`;
+      } else if (kind === "dino") {
+        ears = `<circle cx="32" cy="15" r="5" fill="#fde047" stroke="#16183a" stroke-width="3"/>`;
+      }
+
+      const bodyFill = kind === "panda" || kind === "ghost" || kind === "bunny" ? "#ffffff" : (kind === "slime" || kind === "jelly" ? tint : color);
+      const faceShape = kind === "ghost"
+        ? `<path d="M14 52 V32 A18 18 0 0 1 50 32 V52 Q44 46 38 52 Q32 46 26 52 Q20 46 14 52 Z" fill="${bodyFill}" stroke="#16183a" stroke-width="3.5" stroke-linejoin="round"/>`
+        : kind === "slime"
+        ? `<path d="M11 46 Q12 18 32 18 Q52 18 53 46 Q53 54 32 54 Q11 54 11 46 Z" fill="${color}" stroke="#16183a" stroke-width="3.5"/>`
+        : kind === "jelly"
+        ? `<path d="M14 38 A18 18 0 0 1 50 38 Z" fill="${color}" stroke="#16183a" stroke-width="3.5"/><path d="M20 38 Q18 48 22 54 M32 38 Q30 48 32 55 M44 38 Q46 48 42 54" stroke="${color}" stroke-width="4" stroke-linecap="round" fill="none"/>`
+        : `<rect x="13" y="18" width="38" height="34" rx="16" fill="${bodyFill}" stroke="#16183a" stroke-width="3.5"/>`;
+
+      const eyePatches = kind === "panda"
+        ? `<ellipse cx="23" cy="34" rx="5.5" ry="6" fill="#16183a"/><ellipse cx="41" cy="34" rx="5.5" ry="6" fill="#16183a"/>`
+        : "";
+      const eyeColor = kind === "panda" ? "#ffffff" : "#16183a";
+      const eyes = `${eyePatches}<circle cx="24" cy="34" r="3.4" fill="${eyeColor}"/><circle cx="40" cy="34" r="3.4" fill="${eyeColor}"/><circle cx="25.2" cy="32.7" r="1.2" fill="#fff"/><circle cx="41.2" cy="32.7" r="1.2" fill="#fff"/>`;
+      const cheeks = `<ellipse cx="18" cy="40" rx="3.4" ry="2" fill="#fb7185" opacity="0.65"/><ellipse cx="46" cy="40" rx="3.4" ry="2" fill="#fb7185" opacity="0.65"/>`;
+      const mouth = ["duck", "chick", "owl", "penguin"].includes(kind)
+        ? `<polygon points="28,38 36,38 32,44" fill="#fbbf24" stroke="#16183a" stroke-width="2" stroke-linejoin="round"/>`
+        : `<path d="M28 40 Q32 45 36 40" stroke="#16183a" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;
+
+      let accessory = "";
+      if (acc === "antenna") accessory = `<line x1="32" y1="18" x2="32" y2="7" stroke="#16183a" stroke-width="3"/><circle cx="32" cy="6" r="4" fill="#fde047" stroke="#16183a" stroke-width="2.4"/>`;
+      if (acc === "star") accessory = `<polygon points="32,6 34.4,11 40,11.6 35.8,15 37,20.5 32,17.5 27,20.5 28.2,15 24,11.6 29.6,11" fill="#fde047" stroke="#16183a" stroke-width="2.2"/>`;
+      if (acc === "leaf") accessory = `<path d="M32 18 Q38 8 45 12 Q39 18 32 18 Z" fill="#4ade80" stroke="#16183a" stroke-width="2.2"/>`;
+      if (acc === "boba") accessory = `<rect x="37" y="6" width="5" height="16" rx="2" transform="rotate(14 39 14)" fill="#22d3ee" stroke="#16183a" stroke-width="2"/><circle cx="24" cy="48" r="2.5" fill="#3b0764"/><circle cx="32" cy="49" r="2.5" fill="#3b0764"/><circle cx="40" cy="48" r="2.5" fill="#3b0764"/>`;
+      if (acc === "headband") accessory = `<rect x="13" y="23" width="38" height="6" rx="2" fill="#22c55e" stroke="#16183a" stroke-width="2.4"/>`;
+      if (acc === "crown") accessory = `<polygon points="22,19 24,9 32,15 40,9 42,19" fill="#fde047" stroke="#16183a" stroke-width="2.4" stroke-linejoin="round"/>`;
+      if (acc === "bow") accessory = `<circle cx="32" cy="48" r="3" fill="#fb7185" stroke="#16183a" stroke-width="2"/><polygon points="24,45 31,48 24,51" fill="#f43f5e" stroke="#16183a" stroke-width="1.8"/><polygon points="40,45 33,48 40,51" fill="#f43f5e" stroke="#16183a" stroke-width="1.8"/>`;
+      if (acc === "phones") accessory = `<path d="M12 34 A20 20 0 0 1 52 34" stroke="#22d3ee" stroke-width="4" fill="none"/><rect x="8" y="29" width="7" height="13" rx="3" fill="#22d3ee" stroke="#16183a" stroke-width="2.4"/><rect x="49" y="29" width="7" height="13" rx="3" fill="#22d3ee" stroke="#16183a" stroke-width="2.4"/>`;
+      if (acc === "goggles") accessory = `<circle cx="24" cy="24" r="5" fill="#7dd3fc" stroke="#16183a" stroke-width="2.4"/><circle cx="40" cy="24" r="5" fill="#7dd3fc" stroke="#16183a" stroke-width="2.4"/><line x1="29" y1="24" x2="35" y2="24" stroke="#16183a" stroke-width="2.5"/>`;
+      if (acc === "heart") accessory = `<path d="M32 16 C28 10 21 12 24 18 L32 24 L40 18 C43 12 36 10 32 16Z" fill="#fb7185" stroke="#16183a" stroke-width="1.8"/>`;
+
+      return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-label="${name}">
+        <rect x="2" y="2" width="60" height="60" rx="16" fill="${tint}" stroke="#16183a" stroke-width="4"/>
+        <rect x="7" y="5" width="50" height="16" rx="8" fill="#ffffff" opacity="0.45"/>
+        ${ears}${faceShape}${eyes}${cheeks}${mouth}${accessory}
+      </svg>`;
+    }
+
+    function glitchBotSVG(size = 86) {
+      return `<svg width="${size}" height="${size}" viewBox="0 0 96 96">
+        <line x1="48" y1="18" x2="48" y2="7" stroke="#16183a" stroke-width="5"/>
+        <circle cx="48" cy="7" r="6" fill="#facc15" stroke="#16183a" stroke-width="3.5"/>
+        <rect x="16" y="22" width="64" height="46" rx="16" fill="#a855f7" stroke="#16183a" stroke-width="5"/>
+        <rect x="24" y="30" width="48" height="28" rx="9" fill="#1e1b4b" stroke="#16183a" stroke-width="3"/>
+        <circle cx="37" cy="44" r="7" fill="#22d3ee"/><circle cx="59" cy="44" r="7" fill="#f472b6"/>
+        <path d="M33 44 L41 44 M37 40 L37 48" stroke="#1e1b4b" stroke-width="2.5"/>
+        <path d="M55 40 L63 48 M63 40 L55 48" stroke="#1e1b4b" stroke-width="2.5"/>
+        <rect x="28" y="68" width="40" height="18" rx="8" fill="#7c3aed" stroke="#16183a" stroke-width="4"/>
+        <circle cx="40" cy="77" r="3" fill="#fde047"/><circle cx="56" cy="77" r="3" fill="#34d399"/>
+      </svg>`;
+    }
+
+    // =========================================================================
+    // 3. STUDIO-GRADE PROCEDURAL WEB AUDIO ENGINE (ZERO EXTERNAL FILES!)
+    //    Master Compressor + Generated Room Reverb + Stereo Delay + 4-Layer BGM
+    // =========================================================================
+    const AudioEngine = {
+      ctx: null, master: null, calmFilter: null, bgmBus: null, sfxBus: null,
+      reverb: null, delay: null, delayFb: null, noiseBuf: null,
+      bgmTimer: null, bgmStep: 0, bgmPaused: false,
+      bgmVol: 0.38, sfxVol: 0.80, muted: false, vibe: "toybox",
+
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          const ctx = new AC();
+          this.ctx = ctx;
+
+          // Master chain: Calm Filter -> Compressor -> Destination
+          this.calmFilter = ctx.createBiquadFilter();
+          this.calmFilter.type = "lowpass";
+          this.calmFilter.frequency.value = state.calmMode ? 1100 : 14000;
+          this.calmFilter.Q.value = 0.6;
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 14;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.008;
+          comp.release.value = 0.14;
+
+          this.master = ctx.createGain();
+          this.master.gain.value = this.muted ? 0 : 0.92;
+
+          this.calmFilter.connect(comp);
+          comp.connect(this.master);
+          this.master.connect(ctx.destination);
+
+          this.bgmBus = ctx.createGain();
+          this.bgmBus.gain.value = this.bgmVol;
+          this.bgmBus.connect(this.calmFilter);
+
+          this.sfxBus = ctx.createGain();
+          this.sfxBus.gain.value = this.sfxVol;
+          this.sfxBus.connect(this.calmFilter);
+
+          // Procedural airy room reverb impulse response (no external files!)
+          const revLen = Math.floor(ctx.sampleRate * 1.15);
+          const imp = ctx.createBuffer(2, revLen, ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = imp.getChannelData(ch);
+            for (let i = 0; i < revLen; i++) {
+              const decay = Math.pow(1 - i / revLen, 2.7);
+              data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+            }
+          }
+          this.reverb = ctx.createConvolver();
+          this.reverb.buffer = imp;
+          const revGain = ctx.createGain();
+          revGain.gain.value = 0.24;
+          this.reverb.connect(revGain);
+          revGain.connect(this.calmFilter);
+
+          // Subtle shimmering stereo-like delay for leads & crystal chimes
+          this.delay = ctx.createDelay(0.6);
+          this.delay.delayTime.value = 0.19;
+          this.delayFb = ctx.createGain();
+          this.delayFb.gain.value = 0.28;
+          const delFilt = ctx.createBiquadFilter();
+          delFilt.type = "lowpass";
+          delFilt.frequency.value = 3200;
+          const delWet = ctx.createGain();
+          delWet.gain.value = 0.22;
+          this.delay.connect(delFilt);
+          delFilt.connect(this.delayFb);
+          this.delayFb.connect(this.delay);
+          delFilt.connect(delWet);
+          delWet.connect(this.calmFilter);
+
+          // Reusable white noise buffer for crisp drums, claps & sweeps
+          const nLen = ctx.sampleRate * 1.0;
+          this.noiseBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+          const nd = this.noiseBuf.getChannelData(0);
+          for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        this.syncLevels();
+        return this.ctx;
+      },
+
+      syncLevels() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.92, now, 0.04);
+        this.bgmBus.gain.setTargetAtTime(this.bgmVol * (state.calmMode ? 0.52 : 1), now, 0.06);
+        this.sfxBus.gain.setTargetAtTime(this.sfxVol * (state.calmMode ? 0.65 : 1), now, 0.04);
+        this.calmFilter.frequency.setTargetAtTime(state.calmMode ? 1150 : 14000, now, 0.12);
+      },
+
+      note(freq, dur, { type = "triangle", gain = 0.12, delay = 0, slideTo = null, bus = "sfx", rev = 0, echo = 0, cutoff = 5200, detune = 0 } = {}) {
+        if (this.muted) return;
+        const ctx = this.ensure(); if (!ctx) return;
+        const t0 = ctx.currentTime + delay;
+        const o = ctx.createOscillator();
+        const f = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t0);
+        if (detune) o.detune.setValueAtTime(detune, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(32, slideTo), t0 + dur);
+        f.type = "lowpass";
+        f.frequency.setValueAtTime(cutoff, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(gain, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(f); f.connect(g);
+        g.connect(bus === "bgm" ? this.bgmBus : this.sfxBus);
+        if (rev > 0) { const rg = ctx.createGain(); rg.gain.value = rev; g.connect(rg); rg.connect(this.reverb); }
+        if (echo > 0) { const eg = ctx.createGain(); eg.gain.value = echo; g.connect(eg); eg.connect(this.delay); }
+        o.start(t0); o.stop(t0 + dur + 0.04);
+      },
+
+      noise(dur, { gain = 0.1, delay = 0, hp = 800, lp = 9000, bus = "sfx", rev = 0 } = {}) {
+        if (this.muted) return;
+        const ctx = this.ensure(); if (!ctx || !this.noiseBuf) return;
+        const t0 = ctx.currentTime + delay;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const h = ctx.createBiquadFilter(); h.type = "highpass"; h.frequency.value = hp;
+        const l = ctx.createBiquadFilter(); l.type = "lowpass"; l.frequency.value = lp;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(gain, t0 + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        src.connect(h); h.connect(l); l.connect(g);
+        g.connect(bus === "bgm" ? this.bgmBus : this.sfxBus);
+        if (rev > 0) { const rg = ctx.createGain(); rg.gain.value = rev; g.connect(rg); rg.connect(this.reverb); }
+        src.start(t0); src.stop(t0 + dur + 0.02);
+      },
+
+      kick(bus = "bgm", gain = 0.34, delay = 0) {
+        this.note(165, 0.17, { type: "sine", gain, delay, slideTo: 46, bus, cutoff: 420 });
+        this.note(95, 0.07, { type: "triangle", gain: gain * 0.4, delay, slideTo: 48, bus, cutoff: 350 });
+      },
+      snare(bus = "bgm", gain = 0.15, delay = 0) {
+        this.noise(0.11, { gain, delay, hp: 1200, lp: 6500, bus, rev: 0.25 });
+        this.note(210, 0.06, { type: "triangle", gain: gain * 0.55, delay, slideTo: 110, bus, cutoff: 900 });
+      },
+      hat(bus = "bgm", gain = 0.06, delay = 0, open = false) {
+        this.noise(open ? 0.12 : 0.04, { gain, delay, hp: 6200, lp: 13000, bus });
+      },
+      chord(freqs, dur, { type = "triangle", gain = 0.045, delay = 0, bus = "bgm", rev = 0.35, cutoff = 2600 } = {}) {
+        freqs.forEach((f, i) => {
+          this.note(f, dur, { type, gain, delay, bus, rev, cutoff, detune: (i % 2 === 0 ? -5 : 5) });
+        });
+      },
+
+      // --- LAYERED ARCADE SFX ---
+      click() {
+        this.note(580, 0.05, { type: "sine", gain: 0.12, slideTo: 860, cutoff: 3000 });
+        this.noise(0.025, { gain: 0.04, hp: 2200, lp: 6000 });
+      },
+      scanLock(count = 1) {
+        // Ascending joyful major pentatonic crystal bell + woody micro-pop
+        const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+        const f = scale[(count - 1) % scale.length];
+        this.note(f, 0.22, { type: "triangle", gain: 0.18, rev: 0.35, echo: 0.28, cutoff: 6500 });
+        this.note(f * 2, 0.14, { type: "sine", gain: 0.08, delay: 0.018, rev: 0.3 });
+        this.note(220, 0.045, { type: "sine", gain: 0.09, slideTo: 130, cutoff: 600 });
+      },
+      alreadyLocked() {
+        this.note(280, 0.075, { type: "sine", gain: 0.14, slideTo: 215, cutoff: 900 });
+        this.note(210, 0.07, { type: "triangle", gain: 0.06, delay: 0.04, slideTo: 170, cutoff: 700 });
+      },
+      revealDrumroll() {
+        for (let i = 0; i < 8; i++) {
+          this.snare("sfx", 0.06 + i * 0.014, i * 0.048);
+        }
+      },
+      revealCorrect() {
+        // Lush wide major-9th brass/synth chord + sparkling bell cascade
+        this.chord([261.63, 329.63, 392.00, 493.88, 587.33], 0.55, { type: "triangle", gain: 0.095, bus: "sfx", rev: 0.5, cutoff: 3600 });
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+          this.note(n, 0.34, { type: "sine", gain: 0.13, delay: 0.04 + i * 0.05, rev: 0.45, echo: 0.32 });
+        });
+        this.kick("sfx", 0.25, 0);
+      },
+      revealWrong() {
+        this.note(330, 0.22, { type: "triangle", gain: 0.14, slideTo: 245, cutoff: 1400, rev: 0.2 });
+        this.note(245, 0.32, { type: "sawtooth", gain: 0.08, delay: 0.14, slideTo: 138, cutoff: 950, rev: 0.2 });
+      },
+      bossLaser() {
+        this.note(300, 0.14, { type: "sawtooth", gain: 0.09, slideTo: 1400, cutoff: 3500 });
+        this.note(1200, 0.28, { type: "sawtooth", gain: 0.12, delay: 0.12, slideTo: 180, cutoff: 4200, rev: 0.35, echo: 0.25 });
+        this.kick("sfx", 0.42, 0.18);
+        this.noise(0.24, { gain: 0.18, delay: 0.18, hp: 300, lp: 4500, rev: 0.45 });
+        [783.99, 1046.5, 1318.5].forEach((n, i) => this.note(n, 0.28, { type: "triangle", gain: 0.1, delay: 0.24 + i * 0.045, rev: 0.4, echo: 0.25 }));
+      },
+      victory() {
+        const fanfare = [
+          [523.25, 0.00, 0.18], [523.25, 0.14, 0.12], [659.25, 0.26, 0.18],
+          [783.99, 0.44, 0.24], [659.25, 0.64, 0.16], [1046.5, 0.78, 0.68]
+        ];
+        fanfare.forEach(([f, d, len]) => {
+          this.note(f, len, { type: "triangle", gain: 0.16, delay: d, rev: 0.45, echo: 0.22 });
+          this.note(f * 0.5, len, { type: "sawtooth", gain: 0.045, delay: d, cutoff: 1800 });
+        });
+        this.chord([261.63, 329.63, 392.00, 523.25], 0.9, { type: "triangle", gain: 0.07, delay: 0.78, bus: "sfx", rev: 0.55 });
+        this.kick("sfx", 0.32, 0);
+        this.kick("sfx", 0.32, 0.78);
+        this.noise(0.28, { gain: 0.09, delay: 0.78, hp: 4000, lp: 12000, rev: 0.45 });
+      },
+      tick() {
+        this.note(920, 0.045, { type: "triangle", gain: 0.09, slideTo: 740, cutoff: 2800 });
+        this.noise(0.02, { gain: 0.035, hp: 3200, lp: 8000 });
+      },
+      countdownBeep(step = 3) {
+        const map = { 3: 440, 2: 554.37, 1: 659.25 };
+        const f = map[step] || 523.25;
+        this.note(f, 0.24, { type: "triangle", gain: 0.20, rev: 0.35, echo: 0.22, cutoff: 4200 });
+        this.note(f * 0.5, 0.16, { type: "sine", gain: 0.10 });
+        this.noise(0.035, { gain: 0.05, hp: 2800, lp: 8000 });
+      },
+      finalePopup(mode = "individual", bossWon = false) {
+        if (mode === "boss" && bossWon) {
+          this.kick("sfx", 0.45, 0);
+          this.noise(0.32, { gain: 0.20, delay: 0.02, hp: 260, lp: 4200, rev: 0.5 });
+        }
+        this.chord([261.63, 329.63, 392.00, 493.88, 587.33], 0.72, { type: "triangle", gain: 0.085, bus: "sfx", rev: 0.55, cutoff: 4200 });
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          this.note(f, 0.38, { type: "sine", gain: 0.12, delay: 0.05 + i * 0.06, rev: 0.5, echo: 0.32 });
+        });
+      },
+      countdownGo(mode = "individual") {
+        if (mode === "boss") {
+          this.chord([146.83, 220, 293.66, 369.99], 0.5, { type: "sawtooth", gain: 0.075, bus: "sfx", rev: 0.45, cutoff: 2200 });
+          this.kick("sfx", 0.38, 0);
+          this.snare("sfx", 0.18, 0.02);
+        } else {
+          this.chord([523.25, 659.25, 783.99, 1046.5], 0.42, { type: "triangle", gain: 0.11, bus: "sfx", rev: 0.42, cutoff: 4800 });
+          this.note(1318.5, 0.26, { type: "sine", gain: 0.12, delay: 0.06, rev: 0.35, echo: 0.28 });
+          this.kick("sfx", 0.28, 0);
+        }
+      },
+
+      // --- 4-LAYER 16-STEP ADAPTIVE BGM SEQUENCER ---
+      startBgm() {
+        if (this.bgmTimer) return;
+        const tracks = {
+          toybox: {
+            ms: 145,
+            chords: [
+              [261.63, 329.63, 392.00, 493.88], // Cmaj7
+              [220.00, 261.63, 329.63, 392.00], // Am7
+              [174.61, 220.00, 261.63, 329.63], // Fmaj7
+              [196.00, 246.94, 293.66, 349.23]  // G7
+            ],
+            bass: [130.81, 110.00, 87.31, 98.00],
+            lead: [523.25, 0, 659.25, 587.33, 523.25, 0, 783.99, 0, 659.25, 0, 523.25, 440.00, 587.33, 0, 392.00, 0]
+          },
+          lofi: {
+            ms: 175,
+            chords: [
+              [220.00, 261.63, 329.63, 392.00], // Am7
+              [174.61, 220.00, 261.63, 329.63], // Fmaj7
+              [261.63, 329.63, 392.00, 493.88], // Cmaj7
+              [196.00, 246.94, 293.66, 392.00]  // G6
+            ],
+            bass: [110.00, 87.31, 130.81, 98.00],
+            lead: [329.63, 0, 0, 392.00, 440.00, 0, 329.63, 0, 293.66, 0, 0, 329.63, 392.00, 0, 0, 0]
+          },
+          chiptune: {
+            ms: 132,
+            chords: [
+              [261.63, 329.63, 392.00],
+              [293.66, 349.23, 440.00],
+              [220.00, 261.63, 329.63],
+              [196.00, 246.94, 349.23]
+            ],
+            bass: [130.81, 146.83, 110.00, 98.00],
+            lead: [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33, 523.25, 0, 659.25, 783.99, 1046.5, 0, 783.99, 0]
+          }
+        };
+
+        const runStep = () => {
+          const tr = tracks[this.vibe] || tracks.toybox;
+          const step = this.bgmStep % 16;
+          const bar = Math.floor(this.bgmStep / 16) % 4;
+          const ctx = this.ctx;
+          if (!this.muted && !this.bgmPaused && ctx && ctx.state === "running" && this.bgmVol > 0.01) {
+            const isBoss = state.mode === "boss" && state.view === "live";
+            const isThinking = state.view === "live" && state.session && !state.session.revealed;
+            const isWarn = document.body.dataset.phase === "warning";
+
+            // Layer 1: Punchy Drums
+            if (step === 0 || step === 8 || (isBoss && (step === 10 || step === 14))) this.kick("bgm", isBoss ? 0.34 : 0.26);
+            if (step === 4 || step === 12) this.snare("bgm", isBoss ? 0.14 : 0.10);
+            if (step % 2 === 0 || isWarn) this.hat("bgm", step % 4 === 2 ? 0.07 : 0.04, 0, step === 14);
+
+            // Layer 2: Syncopated Warm Bassline
+            const bFreq = tr.bass[bar] * (isBoss && step % 4 === 2 ? 1.5 : 1);
+            if (step === 0 || step === 3 || step === 6 || step === 8 || step === 11 || step === 14) {
+              this.note(bFreq, 0.22, { type: this.vibe === "chiptune" ? "square" : "triangle", gain: 0.13, bus: "bgm", cutoff: 580 });
+            }
+
+            // Layer 3: Lush Major-7th Chord Stabs
+            if (step === 0 || step === 6 || step === 12) {
+              const cGain = this.vibe === "lofi" ? 0.055 : 0.04;
+              this.chord(tr.chords[bar], step === 0 ? 0.62 : 0.34, {
+                type: this.vibe === "chiptune" ? "triangle" : "sine",
+                gain: cGain, bus: "bgm", rev: 0.38, cutoff: this.vibe === "lofi" ? 1600 : 2800
+              });
+            }
+
+            // Layer 4: Sparkling Lead Melody (softened during reading/thinking!)
+            const lf = tr.lead[step];
+            if (lf > 0 && !(isThinking && step % 4 === 2)) {
+              const lGain = isThinking ? 0.045 : 0.085;
+              this.note(lf, 0.2, {
+                type: this.vibe === "chiptune" ? "square" : "triangle",
+                gain: lGain, bus: "bgm", rev: 0.32, echo: 0.25, cutoff: this.vibe === "lofi" ? 2000 : 4400
+              });
+            }
+          }
+          this.bgmStep++;
+          const speed = document.body.dataset.phase === "warning" ? tr.ms * 0.86 : (state.mode === "boss" && state.view === "live" ? tr.ms * 0.92 : tr.ms);
+          this.bgmTimer = setTimeout(runStep, speed);
+        };
+        runStep();
+      },
+      bossShieldHit() {
+        if (!this.enabled || !this.ctx) return;
+        this.unlock();
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(720, t);
+        osc.frequency.exponentialRampToValueAtTime(220, t + 0.16);
+        g.gain.setValueAtTime(0.18 * this.sfxVol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(g); g.connect(this.sfxBus);
+        osc.start(t); osc.stop(t + 0.19);
+      },
+      bossPhase2() {
+        if (!this.enabled || !this.ctx) return;
+        this.unlock();
+        const t = this.ctx.currentTime;
+        [110, 146.8, 130.8, 220].forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(f, t + i * 0.11);
+          osc.frequency.exponentialRampToValueAtTime(f * 1.4, t + i * 0.11 + 0.10);
+          g.gain.setValueAtTime(0.14 * this.sfxVol, t + i * 0.11);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.11 + 0.24);
+          osc.connect(g); g.connect(this.sfxBus);
+          osc.start(t + i * 0.11); osc.stop(t + i * 0.11 + 0.25);
+        });
+      }
+    };
+
+    // =========================================================================
+    // 4. SEEDED DEMO DATA (CLASSES, DECKS, 40 STUDENTS)
+    // =========================================================================
+    const TEAM_DEFS = [
+      { id: "Red", label: "Red Fox", color: "#ef4444", bg: "bg-red-500/20 border-red-400" },
+      { id: "Blue", label: "Blue Bolt", color: "#3b82f6", bg: "bg-blue-500/20 border-blue-400" },
+      { id: "Yellow", label: "Sun Star", color: "#facc15", bg: "bg-yellow-400/20 border-yellow-300" },
+      { id: "Green", label: "Mint Leaf", color: "#22c55e", bg: "bg-emerald-500/20 border-emerald-400" }
+    ];
+
+    const SAMPLE_NAMES = [
+      "Amy","Ben","Chloe","Dan","Ella","Finn","Grace","Henry","Iris","Jack",
+      "Kate","Leo","Mia","Noah","Olivia","Paul","Ruby","Sam","Tina","Vic",
+      "Will","Zoe","Alex","Bella","Cody","Dora","Evan","Fay","Gina","Hugo",
+      "Ivan","Joy","Ken","Lily","Max","Nina","Owen","Pia","Ray","Sky"
+    ];
+
+    function makeDefaultStudents(count = 40) {
+      return Array.from({ length: count }, (_, i) => ({
+        card: i + 1,
+        name: SAMPLE_NAMES[i] || `Seat ${String(i + 1).padStart(2, "0")}`,
+        team: TEAM_DEFS[i % 4].id
+      }));
+    }
+
+    const DEFAULT_STATE = {
+      view: "hub",
+      lang: "both", // en | both | zh
+      calmMode: false,
+      roomCode: "4821",
+      activeClassId: "c-301",
+      activeDeckId: "d-animals",
+      mode: "individual",
+      playerCount: 20,
+      teamCount: 4,
+      bossDifficulty: "normal",
+      preAbsent: {},
+      classes: [
+        { id: "c-301", name: "Class 3-1", grade: "Grade 3", xp: 640, level: 3, students: makeDefaultStudents(40) },
+        { id: "c-402", name: "Class 4-2", grade: "Grade 4", xp: 420, level: 2, students: makeDefaultStudents(40) }
+      ],
+      decks: [
+        {
+          id: "d-animals",
+          title: "Unit 2: Animals & Food (Demo)",
+          questions: [
+            { id: "q1", prompt: "Which animal says 'ROAR'?", icon: "🐯", image: "", a: "tiger", b: "rabbit", c: "duck", d: "goldfish", correct: "A", timer: 30 },
+            { id: "q2", prompt: "What is sweet and yellow?", icon: "🍌", image: "", a: "carrot", b: "banana", c: "egg", d: "rice", correct: "B", timer: 30 },
+            { id: "q3", prompt: "It is raining! What do I need?", icon: "☔", image: "", a: "sunglasses", b: "hat", c: "umbrella", d: "ball", correct: "C", timer: 30 },
+            { id: "q4", prompt: "Who works at a school?", icon: "👩‍🏫", image: "", a: "chef", b: "pilot", c: "doctor", d: "teacher", correct: "D", timer: 30 },
+            { id: "q5", prompt: "Which one can swim?", icon: "🐬", image: "", a: "dolphin", b: "cat", c: "bird", d: "hamster", correct: "A", timer: 30 }
+          ]
+        },
+        {
+          id: "d-tutorial",
+          title: "How to Play — 3-Q Practice",
+          questions: [
+            { id: "t1", prompt: "Hold up your card with 'A' on top!", icon: "🔺", image: "", a: "A is UP!", b: "B", c: "C", d: "D", correct: "A", timer: 0 },
+            { id: "t2", prompt: "Now turn your card to 'C' on top!", icon: "🟡", image: "", a: "A", b: "B", c: "C is UP!", d: "D", correct: "C", timer: 0 },
+            { id: "t3", prompt: "Pick the happy face!", icon: "😄", image: "", a: "sad", b: "happy", c: "sleepy", d: "angry", correct: "B", timer: 0 }
+          ]
+        }
+      ],
+      selectedDeckEditorId: "d-animals",
+      selectedClassEditorId: "c-301",
+      session: null
+    };
+
+    let state = loadState();
+    let timerInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("cardpop_demo_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return { ...DEFAULT_STATE, ...parsed, view: "hub", session: null };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+    function saveState() {
+      try {
+        localStorage.setItem("cardpop_demo_v1", JSON.stringify({
+          lang: state.lang, calmMode: state.calmMode,
+          classes: state.classes, decks: state.decks,
+          activeClassId: state.activeClassId, activeDeckId: state.activeDeckId, mode: state.mode,
+          playerCount: state.playerCount, teamCount: state.teamCount, preAbsent: state.preAbsent
+        }));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. UTILS & FX
+    // =========================================================================
+    const $ = id => document.getElementById(id);
+    const getClass = (id = state.activeClassId) => state.classes.find(c => c.id === id) || state.classes[0];
+    const getDeck = (id = state.activeDeckId) => state.decks.find(d => d.id === id) || state.decks[0];
+
+    function showToast(msg, color = "bg-emerald-400 text-slate-950") {
+      const el = document.createElement("div");
+      el.className = `${color} border-2 border-slate-950 rounded-full px-4 py-1.5 text-xs sm:text-sm font-extrabold shadow-xl`;
+      el.textContent = msg;
+      $("toast-wrap").appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.3s"; setTimeout(() => el.remove(), 320); }, 1900);
+    }
+
+    function launchConfetti(count = 42) {
+      if (state.calmMode) return;
+      const colors = ["#fde047", "#22d3ee", "#f472b6", "#34d399", "#fb923c", "#a78bfa"];
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.className = "confetti-piece";
+        p.style.left = Math.random() * 100 + "vw";
+        p.style.background = colors[i % colors.length];
+        p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+        p.style.animationDelay = (Math.random() * 0.25) + "s";
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 3600);
+      }
+    }
+
+    function populateStars() {
+      const wrap = $("bg-stars"); wrap.innerHTML = "";
+      for (let i = 0; i < 28; i++) {
+        const s = document.createElement("div");
+        s.className = "bg-star";
+        s.textContent = i % 3 === 0 ? "✦" : (i % 5 === 0 ? "★" : "·");
+        s.style.left = (Math.random() * 98) + "%";
+        s.style.top = (Math.random() * 96) + "%";
+        s.style.color = i % 4 === 0 ? "#fef08a" : (i % 4 === 1 ? "#67e8f9" : (i % 4 === 2 ? "#f9a8d4" : "#ffffff"));
+        s.style.fontSize = (i % 3 === 0 ? 12 + Math.random() * 16 : 20) + "px";
+        s.style.animationDelay = (-Math.random() * 4) + "s";
+        wrap.appendChild(s);
+      }
+      const fWrap = $("bg-floaters");
+      if (fWrap) {
+        const shapes = [
+          `<svg width="34" height="34" viewBox="0 0 32 32"><polygon points="16,2 20,12 31,12 22,19 25,30 16,23 7,30 10,19 1,12 12,12" fill="#fde047"/></svg>`,
+          `<svg width="30" height="30" viewBox="0 0 32 32"><polygon points="16,2 30,16 16,30 2,16" fill="#22d3ee"/></svg>`,
+          `<svg width="32" height="32" viewBox="0 0 32 32"><polygon points="16,3 30,27 2,27" fill="#fb7185"/></svg>`,
+          `<svg width="30" height="30" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#a78bfa" stroke-width="5"/></svg>`,
+          `<svg width="34" height="34" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#fbbf24"/><text x="16" y="21" text-anchor="middle" font-size="16" font-weight="900" fill="#78350f">★</text></svg>`,
+          `<svg width="30" height="30" viewBox="0 0 32 32"><path d="M16 28 C16 28 3 19 3 10 A6.5 6.5 0 0 1 16 7 A6.5 6.5 0 0 1 29 10 C29 19 16 28 16 28Z" fill="#f472b6"/></svg>`,
+          `<svg width="28" height="28" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="6" fill="#34d399"/></svg>`
+        ];
+        fWrap.innerHTML = Array.from({length: 16}, (_, i) => {
+          const left = (i * 6.4 + (i % 3) * 1.8) % 96;
+          const dur = 15 + (i % 5) * 3.5;
+          const delay = -(i * 2.3);
+          return `<div class="bg-floater" style="left:${left}%;bottom:-48px;animation-duration:${dur}s;animation-delay:${delay}s;">${shapes[i % shapes.length]}</div>`;
+        }).join("");
+      }
+    }
+
+    function setPhase(p) { document.body.dataset.phase = p; }
+
+    function switchView(view) {
+      state.view = view;
+      ["hub","live","results","decks","classes","cards","mascots"].forEach(v => {
+        const el = $("view-" + v);
+        if (el) el.classList.toggle("hidden", v !== view);
+      });
+      const showLivePills = view === "live";
+      $("hud-room-pill").classList.toggle("hidden", !showLivePills);
+      $("hud-room-pill").classList.toggle("flex", showLivePills);
+      $("hud-q-pill").classList.toggle("hidden", !showLivePills);
+      $("hud-q-pill").classList.toggle("flex", showLivePills);
+      if (view !== "live") {
+        $("remote-drawer").classList.add("hidden");
+        AudioEngine.bgmPaused = false;
+        clearTimer();
+        clearCountdown();
+        closeFinalePopup();
+        setPhase("lobby");
+      }
+      if (view === "hub") renderHub();
+      if (view === "decks") renderDeckStudio();
+      if (view === "classes") renderClassManager();
+      if (view === "cards") renderPrintableCards();
+      if (view === "mascots") renderMascotGallery();
+    }
+
+    function applyI18n() {
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-split]").forEach(el => {
+        const e = I18N[el.dataset.i18nSplit];
+        if (!e) return;
+        if (state.lang === "en") el.innerHTML = `<span class="block whitespace-nowrap">${e.en}</span>`;
+        else if (state.lang === "zh") el.innerHTML = `<span class="block whitespace-nowrap">${e.zh}</span>`;
+        else el.innerHTML = `<span class="block whitespace-nowrap font-extrabold">${e.en}</span><span class="block text-[11px] opacity-90 whitespace-nowrap">${e.zh}</span>`;
+      });
+      $("btn-lang").textContent = state.lang === "en" ? "EN" : (state.lang === "zh" ? "中文" : "EN + 中文");
+      $("hub-subtitle").textContent = t("hubSubtitle");
+      $("calm-icon").textContent = state.calmMode ? "🌙" : "✨";
+      $("calm-label").textContent = state.calmMode ? (state.lang === "en" ? "Calm" : "溫和") : (state.lang === "zh" ? "動態" : "Alive");
+      $("audio-icon").textContent = AudioEngine.muted ? "🔇" : "🔊";
+      $("btn-mute-all").textContent = AudioEngine.muted ? "Unmute" : "Mute All";
+      const rLbl = state.lang === "en" ? "Reveal" : (state.lang === "zh" ? "揭曉答案" : "Reveal / 揭曉");
+      const nLbl = state.lang === "en" ? "Next" : (state.lang === "zh" ? "下一題" : "Next / 下一題");
+      const isLast = state.session && state.session.qIdx === state.session.questions.length - 1;
+      $("btn-hdr-reveal").textContent = rLbl;
+      $("btn-hdr-scores").textContent = state.lang === "en" ? "🏆 Scores" : (state.lang === "zh" ? "🏆 分數" : "🏆 Scores / 分數");
+      $("btn-hdr-next").textContent = isLast ? (state.lang === "en" ? "Finish" : (state.lang === "zh" ? "結算" : "Finish / 結算")) : nLbl;
+      syncLearnUI();
+      document.body.classList.toggle("calm-mode", state.calmMode); AudioEngine.syncLevels();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => showToast("Tap browser menu for fullscreen", "bg-amber-300 text-slate-950"));
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // 6. VIEW RENDERERS: HUB
+    // =========================================================================
+    function renderHub() {
+      const n = Math.max(1, Math.min(40, state.playerCount || 20));
+      state.playerCount = n;
+      const absKeys = Object.keys(state.preAbsent || {}).filter(k => state.preAbsent[k] && Number(k) <= n);
+      $("hub-player-count").textContent = absKeys.length ? `${n - absKeys.length}/${n} Playing` : `${n} Cards`;
+      const dSel = $("hub-deck-select");
+      dSel.innerHTML = state.decks.map(d => `<option value="${d.id}" ${d.id === state.activeDeckId ? "selected" : ""}>${d.title} (${d.questions.length} Qs)</option>`).join("");
+      $("hub-mode-select").value = state.mode;
+      const cls = getClass();
+      $("hub-class-xp").textContent = `⭐ Lv.${cls.level} · ${cls.xp} XP`;
+      const isTeam = state.mode === "team";
+      const isBoss = state.mode === "boss";
+      $("hub-team-setup").classList.toggle("hidden", !isTeam);
+      $("hub-team-count").value = String(state.teamCount || 4);
+      if ($("hub-boss-setup")) $("hub-boss-setup").classList.toggle("hidden", !isBoss);
+      if ($("hub-boss-diff")) $("hub-boss-diff").value = state.bossDifficulty || "normal";
+      const absCount = Object.keys(state.preAbsent || {}).filter(k => state.preAbsent[k] && Number(k) <= (state.playerCount || 20)).length;
+      $("hub-absent-summary").textContent = `${absCount} absent · ${(state.playerCount || 20) - absCount} playing`;
+      const pl = $("hub-peeker-left"); const pr = $("hub-peeker-right");
+      if (pl) pl.innerHTML = mascotSVG(1, 68);
+      if (pr) pr.innerHTML = mascotSVG(2, 68);
+      const parade = $("hub-mascot-parade");
+      parade.innerHTML = [1,2,3,4,5,6,7,8,9,10,11,12].map(n =>
+        `<div class="mascot-bob" style="animation-delay:${-n*0.2}s" title="#${String(n).padStart(2,'0')} ${MASCOT_DATA[n-1][0]}">${mascotSVG(n, 42)}</div>`
+      ).join("");
+    }
+
+    // =========================================================================
+    // 7. LIVE GAME ENGINE (ALL 3 MODES + ANSWER LOCK + BOSS + SHUFFLER)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startSession(overrideQuestions = null) {
+      AudioEngine.ensure();
+      AudioEngine.startBgm();
+      AudioEngine.click();
+      const cls = getClass();
+      const deck = getDeck();
+      const shuffleQ = $("opt-shuffle-q").checked;
+      const shuffleC = $("opt-shuffle-c").checked;
+      const useX2 = $("opt-x2-round").checked;
+
+      let baseQs = overrideQuestions ? overrideQuestions.slice() : deck.questions.slice();
+      if (!baseQs.length) { showToast("Add at least 1 question first!", "bg-rose-400 text-white"); return; }
+      if (shuffleQ && !overrideQuestions) baseQs = shuffleArray(baseQs);
+
+      const preparedQs = baseQs.map((q, idx) => {
+        let entries = [
+          { key: "A", text: q.a },
+          { key: "B", text: q.b },
+          { key: "C", text: q.c },
+          { key: "D", text: q.d }
+        ];
+        if (shuffleC) entries = shuffleArray(entries);
+        const letters = ["A","B","C","D"];
+        const options = {}; let correct = "A";
+        entries.forEach((e, i) => {
+          options[letters[i]] = e.text;
+          if (e.key === q.correct) correct = letters[i];
+        });
+        return { ...q, options, correct, qIndex: idx };
+      });
+
+      const pCount = Math.max(1, Math.min(40, state.playerCount || 20));
+      const cleanAbsent = {};
+      Object.keys(state.preAbsent || {}).forEach(k => { if (state.preAbsent[k] && Number(k) <= pCount) cleanAbsent[k] = true; });
+      const activeCount = Math.max(1, pCount - Object.keys(cleanAbsent).length);
+      const BOSS_CFG = {
+        normal:    { hpMult: 100, healPerWrong: 75,  bonusLaser: 200, label: "NORMAL" },
+        hard:      { hpMult: 125, healPerWrong: 90,  bonusLaser: 250, label: "HARD" },
+        nightmare: { hpMult: 150, healPerWrong: 100, bonusLaser: 300, label: "NIGHTMARE" }
+      };
+      const bCfg = BOSS_CFG[state.bossDifficulty || "normal"] || BOSS_CFG.normal;
+      const bossMax = Math.max(400, Math.round(activeCount * preparedQs.length * bCfg.hpMult));
+      state.mode = $("hub-mode-select").value;
+      state.roomCode = String(1000 + Math.floor(Math.random() * 8999));
+
+      const scores = {}; const streaks = {}; const correctCounts = {}; const wrongCounts = {};
+      cls.students.slice(0, pCount).forEach(s => { scores[s.card] = 0; streaks[s.card] = 0; correctCounts[s.card] = 0; wrongCounts[s.card] = 0; });
+
+      state.session = {
+        classId: cls.id,
+        deckTitle: deck.title,
+        mode: state.mode,
+        playerCount: pCount,
+        teamCount: Math.max(2, Math.min(4, Math.min(state.teamCount || 4, activeCount || 2))),
+        questions: preparedQs,
+        qIdx: 0,
+        revealed: false,
+        learning: false,
+        frozen: false,
+        absent: cleanAbsent,
+        locked: {}, // card -> { opt, correct, pts, streak }
+        scores,
+        streaks,
+        correctCounts,
+        wrongCounts,
+        maxStreaks: {},
+        reports: [],
+        x2Index: useX2 ? preparedQs.length - 1 : -1,
+        bossMax,
+        bossOrigMax: bossMax,
+        bossHp: bossMax,
+        bossDiff: state.bossDifficulty || "normal",
+        bossHealPerWrong: bCfg.healPerWrong,
+        bossBonusLaser: bCfg.bonusLaser,
+        bossShieldActive: false,
+        bossShieldUsed: false,
+        bossPhase: 1,
+        timerLeft: 0
+      };
+
+      $("hud-room-text").textContent = `ROOM ${state.roomCode}`;
+      $("remote-room-label").textContent = `ROOM ${state.roomCode} · SIMULATOR`;
+      switchView("live");
+      loadQuestion();
+    }
+
+    function clearTimer() {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    }
+
+    function startTimer() {
+      clearTimer();
+    }
+
+    function getActiveTeams(count = null) {
+      const n = count || (state.session && state.session.teamCount) || state.teamCount || 4;
+      return TEAM_DEFS.slice(0, Math.max(2, Math.min(4, n)));
+    }
+
+    function getSessionStudents() {
+      const s = state.session;
+      const limit = (s && s.playerCount) || state.playerCount || 20;
+      return getClass(s ? s.classId : state.activeClassId).students.slice(0, limit);
+    }
+
+    function getActiveStudents() {
+      const s = state.session;
+      return getSessionStudents().filter(st => !s.absent[st.card]);
+    }
+
+    function openConnectRemoteModal() {
+      const code = state.roomCode || "4821";
+      // Deterministic visual pairing QR pattern for preview
+      const cells = [];
+      let seed = Number(code) * 9301 + 49297;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const corner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          if (corner || ((seed >> 24) & 1) === 1) cells.push(`<rect x="${c+1}" y="${r+1}" width="1" height="1" fill="#16183a"/>`);
+        }
+      }
+      openModal(`<div class="text-center py-2">
+        <div class="font-title text-xl text-pink-300 mb-1">📱 Connect Phone / iPad Remote</div>
+        <p class="text-xs text-indigo-200 mb-3">Once hosted on GitHub Pages + Supabase, point your normal <b>iPhone/iPad Camera</b> at this QR code—1 tap opens the live scanner already paired to your room!</p>
+        <div class="inline-block bg-white p-3 rounded-2xl border-4 border-indigo-400/50 shadow-xl mb-2">
+          <svg width="160" height="160" viewBox="0 0 11 11" shape-rendering="crispEdges"><rect width="11" height="11" fill="#fff"/>${cells.join("")}</svg>
+        </div>
+        <div class="font-num text-2xl font-bold text-amber-300 tracking-widest mb-3">ROOM ${code}</div>
+        <p class="text-[11px] text-cyan-200/90 mb-3">No need to open CardPop manually or sign in on your phone.</p>
+        <button id="qr-close" class="btn-arcade bg-emerald-400 text-slate-950 px-6 py-2 text-sm">Got It</button>
+      </div>`);
+      $("qr-close").onclick = closeModal;
+    }
+
+    function openTeamGeneratorModal(attendanceOnly = false) {
+      const cls = getClass();
+      const limit = Math.max(1, Math.min(40, state.playerCount || 20));
+      const pool = cls.students.slice(0, limit);
+      const teams = getActiveTeams(Math.min(state.teamCount || 4, Math.max(2, pool.length)));
+      if (!state.preAbsent) state.preAbsent = {};
+      const renderModal = () => {
+        const present = pool.filter(st => !state.preAbsent[st.card]);
+        const perTeam = Math.floor(present.length / teams.length);
+        const rem = present.length % teams.length;
+        const sizeText = teams.map((tm, i) => `${tm.label.split(' ')[0]}: ${perTeam + (i < rem ? 1 : 0)}`).join(" · ");
+        openModal(`
+          <div class="font-title text-lg text-amber-300 mb-1">${attendanceOnly ? '👥 Attendance / 標記缺席' : '👥 Auto Team Generator / 自動分隊'}</div>
+          <p class="text-xs text-indigo-200 mb-2">Showing Cards <b>#01–#${String(limit).padStart(2,'0')}</b>. Tap absent players. Present: <b class="text-emerald-300">${present.length}</b>${attendanceOnly ? '' : ` (${sizeText})`}</p>
+          <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5 max-h-56 overflow-y-auto scroll-clean mb-3 pr-1">
+            ${pool.map(st => {
+              const abs = !!state.preAbsent[st.card];
+              return `<button data-c="${st.card}" class="gen-abs-btn rounded-xl border-2 p-1 flex flex-col items-center ${abs ? 'border-rose-500 bg-rose-500/25 opacity-55 grayscale' : 'border-emerald-400/50 bg-slate-900/80'}">
+                ${mascotSVG(st.card, 26)}
+                <span class="font-num text-[9px] font-bold ${abs ? 'text-rose-300' : 'text-white'}">${abs ? 'ABS' : '#'+String(st.card).padStart(2,'0')}</span>
+              </button>`;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <button id="gen-clear-abs" class="btn-arcade bg-slate-700 text-white px-3 py-1.5 text-xs">Clear Absent</button>
+            <div class="flex gap-2">
+              <button id="gen-close" class="btn-arcade bg-indigo-500 text-white px-3 py-1.5 text-xs">Done</button>
+              ${attendanceOnly ? '' : `<button id="gen-shuffle" class="btn-arcade bg-emerald-400 text-slate-950 px-4 py-1.5 text-xs">🔀 Generate Balanced Teams</button>`}
+            </div>
+          </div>
+        `);
+        document.querySelectorAll(".gen-abs-btn").forEach(b => {
+          b.onclick = () => {
+            const c = Number(b.dataset.c);
+            state.preAbsent[c] = !state.preAbsent[c];
+            renderModal();
+          };
+        });
+        $("gen-clear-abs").onclick = () => { state.preAbsent = {}; renderModal(); };
+        $("gen-close").onclick = () => { closeModal(); renderHub(); };
+        if ($("gen-shuffle")) $("gen-shuffle").onclick = () => {
+          const shuffled = shuffleArray(present);
+          shuffled.forEach((st, idx) => { st.team = teams[idx % teams.length].id; });
+          saveState();
+          AudioEngine.revealCorrect();
+          showToast(`Balanced ${present.length} students into ${teams.length} teams!`, "bg-emerald-400 text-slate-950");
+          closeModal();
+          renderHub();
+          openTeamRevealModal();
+        };
+      };
+      renderModal();
+    }
+
+    function loadQuestion() {
+      const s = state.session; if (!s) return;
+      s.locked = {};
+      s.revealed = false;
+      s.learning = false;
+      s.frozen = false;
+      AudioEngine.bgmPaused = false;
+      const q = s.questions[s.qIdx];
+      setPhase(s.mode === "boss" ? "boss" : "thinking");
+      $("hud-q-text").textContent = `Q ${s.qIdx + 1}/${s.questions.length}`;
+      $("live-mode-badge").textContent =
+        s.mode === "boss" ? "🤖 BOSS BATTLE" : (s.mode === "team" ? "⚔️ TEAM vs TEAM" : "🏆 INDIVIDUAL");
+      $("live-x2-badge").classList.toggle("hidden", s.qIdx !== s.x2Index);
+      $("live-freeze-badge").classList.add("hidden");
+      syncLearnUI();
+      $("boss-arena-bar").classList.toggle("hidden", s.mode !== "boss");
+      $("boss-arena-bar").classList.toggle("flex", s.mode === "boss");
+      $("team-scores-bar").classList.toggle("hidden", s.mode !== "team");
+      $("laser-overlay").classList.add("hidden");
+      // Vote bars are now rendered directly inside the 4 A/B/C/D buttons!
+      $("btn-remote-reveal").disabled = false;
+      const isLast = s.qIdx === s.questions.length - 1;
+      $("btn-remote-next").textContent = isLast ? "🏆 Finish / 結算" : "⏭ Next / 下一題";
+      $("btn-hdr-next").textContent = isLast ? "Finish / 結算" : "Next / 下一題";
+
+      // Visual
+      const vWrap = $("q-visual-wrap");
+      if (q.image) {
+        vWrap.innerHTML = `<img src="${q.image}" class="max-h-full max-w-full object-contain rounded-xl" alt="question visual" />`;
+      } else {
+        vWrap.innerHTML = `<div style="font-size: clamp(2.8rem, min(14vh, 13vw), 8.2rem); line-height:1.05; filter: drop-shadow(0 5px 0 rgba(22,24,58,0.12));">${q.icon || "⭐"}</div>`;
+      }
+      // Question font sizing auto-adjust
+      const qLen = q.prompt.length;
+      const qEl = $("q-text");
+      qEl.textContent = q.prompt;
+      qEl.style.fontSize = qLen > 45
+        ? "clamp(1.25rem, 2.7vw, 2.5rem)"
+        : "clamp(1.6rem, 3.9vw, 3.5rem)";
+
+      renderOptions();
+      renderBossAndTeams();
+      renderMascotStrip();
+      renderRemotePanel();
+      startTimer(q.timer);
+      playRoundTransition(s.qIdx, s.mode, s.qIdx === s.x2Index);
+    }
+
+    let cdTimers = [];
+    let finaleAutoTimer = null;
+    function closeFinalePopup() {
+      clearTimeout(finaleAutoTimer);
+      const fo = $("finale-overlay");
+      if (fo) fo.classList.add("hidden");
+    }
+
+    function openFinalePopup() {
+      const s = state.session; if (!s) return;
+      const fo = $("finale-overlay"); if (!fo) return;
+      const bossWon = s.mode === "boss" && s.bossHp <= 0;
+      AudioEngine.finalePopup(s.mode, bossWon);
+      launchConfetti(48);
+
+      let heroSvg = "";
+      let headline = "ALL ROUNDS DONE!";
+      let zhHeadline = "全部回合完成囉！";
+      let sub = "Ready to see who topped the podium?";
+      let zhSub = "準備好揭曉頒獎台了嗎？";
+      let cta = "🏆 See Podium!";
+      let zhCta = "看頒獎台！";
+
+      if (s.mode === "team") {
+        heroSvg = `<svg width="96" height="96" viewBox="0 0 96 96">
+          <rect x="18" y="16" width="8" height="66" rx="4" fill="#e2e8f0" stroke="#141438" stroke-width="4"/>
+          <path d="M26 20 Q46 12 64 22 Q74 28 84 20 V52 Q74 60 64 54 Q46 44 26 52 Z" fill="#fff" stroke="#141438" stroke-width="4"/>
+          <rect x="28" y="23" width="14" height="14" fill="#16183a"/><rect x="54" y="22" width="14" height="14" fill="#16183a"/>
+          <rect x="41" y="36" width="14" height="14" fill="#16183a"/><rect x="68" y="35" width="14" height="14" fill="#16183a"/>
+          <circle cx="38" cy="74" r="7" fill="#ef4444" stroke="#141438" stroke-width="3"/>
+          <circle cx="54" cy="74" r="7" fill="#3b82f6" stroke="#141438" stroke-width="3"/>
+          <circle cx="70" cy="74" r="7" fill="#facc15" stroke="#141438" stroke-width="3"/>
+          <circle cx="84" cy="74" r="7" fill="#22c55e" stroke="#141438" stroke-width="3"/>
+        </svg>`;
+        headline = "MATCH COMPLETE!";
+        zhHeadline = "隊伍對決結束！";
+        sub = "Let's crown the champion squad!";
+        zhSub = "快來看看哪一隊是總冠軍！";
+        cta = "🥇 See Team Champion!";
+        zhCta = "看冠軍隊伍！";
+      } else if (s.mode === "boss") {
+        heroSvg = glitchBotSVG(98);
+        headline = bossWon ? "BOSS DEFEATED!" : "BATTLE OVER!";
+        zhHeadline = bossWon ? "成功擊敗魔王！" : "戰鬥回合結束！";
+        sub = bossWon ? "Your class crushed Glitch Bot together!" : "Awesome teamwork! Check your battle stats.";
+        zhSub = bossWon ? "全班合作打敗了 Glitch Bot！" : "很棒的團隊合作！來看看戰鬥成果。";
+        cta = "⚔️ See Battle Results!";
+        zhCta = "看戰鬥結果！";
+      } else {
+        heroSvg = `<svg width="96" height="96" viewBox="0 0 96 96">
+          <path d="M16 68 L22 30 L38 46 L48 20 L58 46 L74 30 L80 68 Z" fill="#facc15" stroke="#141438" stroke-width="5" stroke-linejoin="round"/>
+          <rect x="18" y="68" width="60" height="12" rx="6" fill="#f59e0b" stroke="#141438" stroke-width="4.5"/>
+          <circle cx="48" cy="18" r="6" fill="#fef08a" stroke="#141438" stroke-width="3"/>
+          <circle cx="20" cy="28" r="5" fill="#22d3ee" stroke="#141438" stroke-width="3"/>
+          <circle cx="76" cy="28" r="5" fill="#f472b6" stroke="#141438" stroke-width="3"/>
+          <circle cx="48" cy="54" r="7" fill="#38bdf8" stroke="#141438" stroke-width="3"/>
+        </svg>`;
+      }
+
+      const showEn = state.lang !== "zh";
+      const showZh = state.lang !== "en";
+      fo.innerHTML = `<div class="finale-glass mode-${s.mode} text-center">
+        <div class="finale-rays"></div>
+        <div class="relative z-10 flex flex-col items-center">
+          <span class="inline-flex items-center gap-1 bg-white/15 border border-white/30 rounded-full px-3 py-0.5 text-[11px] font-num font-bold text-amber-200 mb-3">
+            ${s.reports.length} / ${s.questions.length} COMPLETED
+          </span>
+          <div class="finale-hero-bounce mb-2">${heroSvg}</div>
+          <h2 class="font-title text-3xl sm:text-4xl text-amber-300 leading-tight" style="text-shadow:0 5px 0 #141438;">
+            ${showEn ? headline : zhHeadline}
+          </h2>
+          ${(showEn && showZh) ? `<div class="font-zh text-base font-extrabold text-cyan-200 mt-0.5">${zhHeadline}</div>` : ""}
+          <p class="text-xs sm:text-sm text-indigo-100/95 mt-2 max-w-xs leading-snug font-zh">
+            ${showEn ? sub : zhSub}${(showEn && showZh) ? `<br/><span class="text-[11px] text-cyan-100/80">${zhSub}</span>` : ""}
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5 w-full">
+            <button id="fin-stay" class="btn-arcade bg-slate-800/90 text-indigo-100 border-slate-950 px-4 py-2.5 text-xs sm:text-sm font-zh">
+              ${showEn ? (showZh ? 'Stay & Review / 檢討' : 'Stay & Review') : '繼續檢討'}
+            </button>
+            <button id="fin-go" class="btn-arcade btn-sheen bg-emerald-400 text-slate-950 border-emerald-700 px-5 py-2.5 text-xs sm:text-sm font-zh">
+              ${showEn ? (showZh ? `${cta} / ${zhCta}` : cta) : zhCta}
+            </button>
+          </div>
+        </div>
+      </div>`;
+      fo.classList.remove("hidden");
+
+      $("fin-stay").onclick = () => { AudioEngine.click(); closeFinalePopup(); };
+      $("fin-go").onclick = () => {
+        AudioEngine.revealDrumroll();
+        closeFinalePopup();
+        setTimeout(() => finishSession(), 380);
+      };
+    }
+
+    function clearCountdown() {
+      cdTimers.forEach(t => clearTimeout(t));
+      cdTimers = [];
+      const ov = $("round-overlay");
+      if (ov) ov.classList.add("hidden");
+    }
+
+    function playRoundTransition(qIdx, mode, isX2) {
+      clearCountdown();
+      const ov = $("round-overlay");
+      if (!ov) return;
+      const rNum = qIdx + 1;
+      const zhLabel = `第 ${rNum} 回合！`;
+      const enSub = isX2
+        ? (state.lang === "zh" ? "雙倍星星回合！" : state.lang === "en" ? "★ x2 STAR ROUND!" : "★ x2 STAR ROUND! · 雙倍星星回合")
+        : (state.lang === "zh" ? zhLabel : state.lang === "en" ? `ROUND ${rNum}!` : `ROUND ${rNum}! · ${zhLabel}`);
+
+      const showContent = (html) => {
+        ov.innerHTML = html;
+        ov.classList.remove("hidden");
+      };
+
+      const finish = (delayMs) => {
+        cdTimers.push(setTimeout(() => {
+          ov.classList.add("hidden");
+        }, delayMs));
+      };
+
+      // Q2+ snappy round banner (~1.05s)
+      if (qIdx > 0) {
+        AudioEngine.countdownGo(isX2 ? "boss" : mode);
+        showContent(`
+          <div class="relative flex flex-col items-center justify-center px-6 py-4">
+            ${state.calmMode ? '' : `<div class="absolute w-44 h-44 rounded-full border-4 ${isX2 ? 'border-amber-300' : 'border-cyan-300'} cd-ring"></div>`}
+            <div class="${mode === 'boss' ? 'cd-clash bg-gradient-to-r from-purple-700 via-pink-600 to-amber-500 px-8 py-3 rounded-2xl border-4 border-slate-950 shadow-2xl' : 'cd-pop'} text-center">
+              <div class="font-title ${isX2 ? 'text-4xl sm:text-6xl text-amber-300' : 'text-4xl sm:text-6xl text-white'}" style="text-shadow:0 6px 0 #141438, 0 0 24px rgba(34,211,238,0.65);">${isX2 ? '★ x2 STAR ROUND!' : `ROUND ${rNum}!`}</div>
+              <div class="font-zh text-sm sm:text-lg font-extrabold text-cyan-200 mt-1">${state.lang === 'en' ? (isX2 ? 'Double Points!' : 'Get Ready!') : enSub}</div>
+            </div>
+          </div>
+        `);
+        if (isX2) launchConfetti(28);
+        finish(1050);
+        return;
+      }
+
+      // Q1 Full 3-2-1 Auto-Match by Mode!
+      if (mode === "team") {
+        // Racing Lights: Red -> Yellow -> Green -> GO!
+        const lights = (activeIdx, text) => `
+          <div class="flex flex-col items-center gap-4">
+            <div class="flex items-center gap-4 bg-slate-950/90 border-4 border-indigo-400/60 rounded-full px-6 py-3 shadow-2xl">
+              <span class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-4 border-slate-950 transition-all ${activeIdx===0 ? 'bg-red-500 shadow-[0_0_28px_#ef4444]' : 'bg-red-950/70'}"></span>
+              <span class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-4 border-slate-950 transition-all ${activeIdx===1 ? 'bg-yellow-400 shadow-[0_0_28px_#facc15]' : 'bg-yellow-950/70'}"></span>
+              <span class="w-12 h-12 sm:w-16 sm:h-16 rounded-full border-4 border-slate-950 transition-all ${activeIdx>=2 ? 'bg-emerald-400 shadow-[0_0_32px_#34d399]' : 'bg-emerald-950/70'}"></span>
+            </div>
+            <div class="cd-pop font-title text-5xl sm:text-7xl text-white" style="text-shadow:0 7px 0 #141438;">${text}</div>
+          </div>`;
+        showContent(lights(0, "3")); AudioEngine.countdownBeep(3);
+        cdTimers.push(setTimeout(() => { showContent(lights(1, "2")); AudioEngine.countdownBeep(2); }, 600));
+        cdTimers.push(setTimeout(() => { showContent(lights(2, "1")); AudioEngine.countdownBeep(1); }, 1200));
+        cdTimers.push(setTimeout(() => {
+          showContent(lights(3, isX2 ? "ROUND 1 · x2!" : "ROUND 1 · GO!"));
+          AudioEngine.countdownGo("team");
+          launchConfetti(22);
+        }, 1800));
+        finish(2550);
+      } else if (mode === "boss") {
+        // Boss Battle: READY? clash -> ROUND 1!
+        showContent(`<div class="cd-clash flex flex-col items-center gap-2 bg-gradient-to-r from-purple-800 via-fuchsia-600 to-rose-500 border-4 border-slate-950 rounded-3xl px-10 py-5 shadow-2xl">
+          ${glitchBotSVG(78)}
+          <div class="font-title text-5xl sm:text-7xl text-amber-300" style="text-shadow:0 6px 0 #141438;">READY?</div>
+        </div>`);
+        AudioEngine.countdownBeep(2);
+        cdTimers.push(setTimeout(() => {
+          showContent(`<div class="cd-pop flex flex-col items-center gap-1">
+            <div class="font-title text-5xl sm:text-7xl text-white" style="text-shadow:0 7px 0 #141438, 0 0 28px #f472b6;">ROUND 1!</div>
+            <div class="font-zh text-base sm:text-xl font-extrabold text-amber-300">${state.lang === 'en' ? 'Defeat Glitch Bot!' : '擊敗 Glitch Bot！'}</div>
+          </div>`);
+          AudioEngine.countdownGo("boss");
+          launchConfetti(24);
+        }, 850));
+        finish(1750);
+      } else {
+        // Individual: Glossy Coin-Pop 3 -> 2 -> 1 -> ROUND 1 · POP!
+        const popNum = (label, color, sub = "") => `
+          <div class="relative flex flex-col items-center justify-center">
+            ${state.calmMode ? '' : `<div class="absolute w-40 h-40 rounded-full border-4 border-white/80 cd-ring"></div>`}
+            <div class="cd-pop font-title ${label.length > 2 ? 'text-5xl sm:text-7xl' : 'text-7xl sm:text-9xl'}" style="color:${color}; text-shadow:0 8px 0 #141438, 0 0 32px ${color}88;">${label}</div>
+            ${sub ? `<div class="font-zh text-base sm:text-xl font-extrabold text-cyan-200 mt-1">${sub}</div>` : ""}
+          </div>`;
+        showContent(popNum("3", "#fb7185")); AudioEngine.countdownBeep(3);
+        cdTimers.push(setTimeout(() => { showContent(popNum("2", "#facc15")); AudioEngine.countdownBeep(2); }, 580));
+        cdTimers.push(setTimeout(() => { showContent(popNum("1", "#38bdf8")); AudioEngine.countdownBeep(1); }, 1160));
+        cdTimers.push(setTimeout(() => {
+          showContent(popNum("ROUND 1!", "#34d399", state.lang === 'en' ? 'POP!' : 'POP! · 第 1 回合！'));
+          AudioEngine.countdownGo("individual");
+          launchConfetti(26);
+        }, 1740));
+        finish(2500);
+      }
+    }
+
+    function renderOptions() {
+      const s = state.session; const q = s.questions[s.qIdx];
+      const shapes = {
+        A: `<svg class="w-6 h-6 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 28 28"><polygon points="14,3 26,24 2,24" fill="currentColor"/></svg>`,
+        B: `<svg class="w-6 h-6 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 28 28"><polygon points="14,2 26,14 14,26 2,14" fill="currentColor"/></svg>`,
+        C: `<svg class="w-6 h-6 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="currentColor"/></svg>`,
+        D: `<svg class="w-6 h-6 sm:w-8 sm:h-8 shrink-0" viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" rx="4" fill="currentColor"/></svg>`
+      };
+      const meta = [
+        { k: "A", cls: "opt-a" },
+        { k: "B", cls: "opt-b" },
+        { k: "C", cls: "opt-c" },
+        { k: "D", cls: "opt-d" }
+      ];
+      const activeTotal = getActiveStudents().length || 1;
+      const counts = { A: 0, B: 0, C: 0, D: 0 };
+      Object.values(s.locked).forEach(lk => { counts[lk.opt] = (counts[lk.opt] || 0) + 1; });
+
+      $("options-grid").innerHTML = meta.map(m => {
+        const txt = q.options[m.k];
+        const pct = Math.round((counts[m.k] / activeTotal) * 100);
+        const stateCls = s.learning
+          ? (m.k === q.correct ? "learn-correct" : "learn-wrong")
+          : (s.revealed ? (m.k === q.correct ? "winner" : "dimmed") : "");
+        const barBg = s.revealed
+          ? `<div class="absolute inset-y-0 left-0 bg-white/25 transition-all duration-500 pointer-events-none" style="width:${pct}%"></div>`
+          : "";
+        const pill = s.revealed
+          ? `<span class="relative z-10 ml-auto shrink-0 font-num text-xs sm:text-sm font-extrabold bg-slate-950/65 text-white rounded-full px-2.5 py-0.5">${counts[m.k]} (${pct}%)</span>`
+          : "";
+        return `<div class="btn-opt ${m.cls} ${stateCls} flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-2 min-h-[54px] sm:min-h-[60px]">
+          ${barBg}
+          <span class="relative z-10 flex items-center gap-1.5 font-num font-bold text-xl sm:text-3xl opacity-95 shrink-0">${shapes[m.k]}${m.k}</span>
+          <span class="relative z-10 font-quiz font-bold leading-tight break-words" style="font-size: clamp(1.1rem, 2.5vw, 2.25rem);">${txt}</span>
+          ${pill}
+        </div>`;
+      }).join("");
+    }
+
+    function renderBossAndTeams() {
+      const s = state.session; if (!s) return;
+      if (s.mode === "boss") {
+        $("boss-mini-svg").innerHTML = glitchBotSVG(32);
+        const pct = Math.max(0, Math.min(100, (s.bossHp / s.bossMax) * 100));
+        const dealt = Math.max(0, s.bossMax - s.bossHp);
+        const enraged = pct > 0 && pct < 50;
+        const barEl = $("boss-arena-bar");
+        const nameEl = $("boss-name-label");
+        const pillEl = $("boss-status-pill");
+        barEl.classList.toggle("border-rose-400", enraged || s.bossPhase === 2);
+        barEl.classList.toggle("boss-shielded", !!s.bossShieldActive);
+        barEl.classList.toggle("boss-phase2", s.bossPhase === 2);
+        if (nameEl) nameEl.textContent = s.bossPhase === 2 ? "MECHA-GLITCH" : "GLITCH BOT";
+        if (pillEl) {
+          if (s.bossShieldActive) {
+            pillEl.textContent = "🛡️ SHIELD 50%";
+            pillEl.className = "font-num text-[10px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap bg-sky-400/25 border border-sky-300 text-sky-100";
+          } else if (s.bossPhase === 2) {
+            pillEl.textContent = "⚡ PHASE 2";
+            pillEl.className = "font-num text-[10px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap bg-rose-500/35 border border-rose-300 text-amber-100";
+          } else {
+            pillEl.className = "hidden";
+          }
+        }
+        $("boss-hp-text").textContent = `${enraged ? '🔥 ENRAGED · ' : ''}${Math.max(0, s.bossHp)} / ${s.bossMax} HP` + (dealt > 0 ? ` (-${dealt})` : "");
+        $("boss-hp-fill").style.width = `${pct}%`;
+        $("boss-hp-fill").className = `h-full transition-all duration-500 ${s.bossPhase === 2 ? 'bg-gradient-to-r from-fuchsia-500 via-rose-500 to-amber-300' : (enraged ? 'bg-gradient-to-r from-rose-600 via-pink-500 to-amber-400' : 'bg-gradient-to-r from-red-500 via-orange-400 to-yellow-300')}`;
+      }
+      if (s.mode === "team") {
+        const teams = getActiveTeams(s.teamCount);
+        const active = getActiveStudents();
+        const stats = teams.map(tm => {
+          const members = active.filter(st => st.team === tm.id);
+          const avg = members.length ? Math.round(members.reduce((a, m) => a + (s.scores[m.card] || 0), 0) / members.length) : 0;
+          return { ...tm, avg, count: members.length };
+        });
+        const maxAvg = Math.max(...stats.map(t => t.avg));
+        const bar = $("team-scores-bar");
+        bar.style.gridTemplateColumns = `repeat(${teams.length}, minmax(0, 1fr))`;
+        bar.innerHTML = stats.map(tm => {
+          const lead = maxAvg > 0 && tm.avg === maxAvg;
+          return `<div class="rounded-xl border-2 ${tm.bg} px-2.5 py-1 flex items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-extrabold uppercase truncate">${lead ? '👑 ' : ''}${tm.label} <span class="opacity-75">(${tm.count})</span></span>
+            <span class="font-num text-xs sm:text-sm font-bold text-white shrink-0">${tm.avg} avg</span>
+          </div>`;
+        }).join("");
+      }
+    }
+
+    function renderMascotStrip() {
+      const s = state.session; if (!s) return;
+      const students = getSessionStudents();
+      const active = getActiveStudents();
+      const lockedCount = active.filter(st => !!s.locked[st.card]).length;
+      $("live-locked-count").textContent = `${lockedCount} / ${active.length}`;
+
+      const renderTile = (st, compact = false) => {
+        const isAbs = !!s.absent[st.card];
+        const lk = s.locked[st.card];
+        let ring = "border-indigo-300/45 opacity-95";
+        let anim = "";
+        let badge = "";
+        let bgTint = "bg-slate-900/70";
+        let badgeCls = "bg-slate-950 text-white";
+        if (isAbs) { ring = "border-slate-700 opacity-20 grayscale"; }
+        else if (s.revealed && lk) {
+          if (lk.correct) {
+            ring = "border-emerald-300 shadow-[0_0_12px_#34d399]";
+            bgTint = "bg-emerald-500/35";
+            badgeCls = "bg-emerald-400 text-slate-950 border border-slate-950";
+            anim = "mascot-jump"; badge = "✓";
+          } else {
+            ring = "border-rose-400";
+            bgTint = "bg-rose-500/35";
+            badgeCls = "bg-rose-500 text-white border border-slate-950";
+            anim = "mascot-wobble"; badge = "✕";
+          }
+        } else if (lk) {
+          ring = "border-cyan-300 pulse-glow";
+          bgTint = "bg-cyan-500/20";
+          badgeCls = "bg-cyan-300 text-slate-950";
+          anim = "mascot-pop"; badge = "🔒";
+        } else { anim = "mascot-bob"; }
+        return `<div class="relative rounded-lg border-2 ${ring} ${bgTint} p-0.5 flex flex-col items-center justify-center ${anim}" title="#${String(st.card).padStart(2,'0')} ${st.name}">
+          <div class="w-full ${compact ? 'max-w-[26px]' : 'max-w-[34px]'} aspect-square flex items-center justify-center">${mascotSVG(st.card, compact ? 22 : 28)}</div>
+          <div class="flex items-center justify-center gap-0.5 leading-none font-num font-bold">
+            <span class="text-[7px] sm:text-[8px] text-indigo-200">#${String(st.card).padStart(2,'0')}</span>
+            ${(s.scores[st.card]||0) > 0 ? `<span class="text-[7px] sm:text-[8px] text-amber-300">·${s.scores[st.card]}</span>` : ""}
+          </div>
+          ${badge ? `<span class="absolute -top-1.5 -right-1.5 text-[9px] font-extrabold leading-none ${badgeCls} rounded-full w-4 h-4 flex items-center justify-center shadow">${badge}</span>` : ""}
+          ${(s.streaks[st.card]||0) >= 2 ? `<span class="absolute -top-1.5 -left-1 text-[8px] leading-none bg-orange-500 text-white rounded-full px-1 font-num font-bold">🔥${s.streaks[st.card]}</span>` : ""}
+        </div>`;
+      };
+
+      const strip = $("mascot-strip");
+      if (s.mode === "team") {
+        const teams = getActiveTeams(s.teamCount);
+        strip.style.display = "grid";
+        strip.style.gridTemplateColumns = `repeat(${teams.length}, minmax(0, 1fr))`;
+        strip.style.gap = "6px";
+        strip.innerHTML = teams.map(tm => {
+          const members = students.filter(st => st.team === tm.id);
+          const lockedTeam = members.filter(st => !s.absent[st.card] && !!s.locked[st.card]).length;
+          const presentTeam = members.filter(st => !s.absent[st.card]).length;
+          return `<div class="rounded-xl border-2 ${tm.bg} p-1 min-w-0">
+            <div class="flex items-center justify-between text-[9px] font-extrabold uppercase px-1 mb-0.5">
+              <span class="truncate">${tm.label}</span>
+              <span class="font-num">${lockedTeam}/${presentTeam}</span>
+            </div>
+            <div class="grid gap-1" style="grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));">
+              ${members.map(st => renderTile(st, true)).join("")}
+            </div>
+          </div>`;
+        }).join("");
+      } else {
+        strip.style.display = "grid";
+        strip.style.gridTemplateColumns = students.length <= 20
+          ? `repeat(${Math.max(1, students.length)}, minmax(0, 1fr))`
+          : "";
+        strip.style.gap = students.length <= 20 ? "5px" : "";
+        strip.innerHTML = students.map(st => renderTile(st, false)).join("");
+      }
+    }
+
+    function lockCard(cardNum, opt, silent = false) {
+      const s = state.session; if (!s || s.revealed) return false;
+      if (s.absent[cardNum]) return false;
+      if (s.locked[cardNum]) {
+        if (!silent) {
+          AudioEngine.alreadyLocked();
+          showToast(`#${String(cardNum).padStart(2,'0')} ALREADY LOCKED`, "bg-amber-300 text-slate-950");
+        }
+        return false;
+      }
+      const q = s.questions[s.qIdx];
+      s.locked[cardNum] = { opt, correct: opt === q.correct, pts: 0, streak: s.streaks[cardNum] || 0 };
+      if (!silent) AudioEngine.scanLock(Object.keys(s.locked).length);
+      renderMascotStrip();
+      renderRemotePanel();
+      return true;
+    }
+
+    function simScanWave(limit = 10) {
+      const s = state.session; if (!s || s.revealed) return;
+      const q = s.questions[s.qIdx];
+      const candidates = getActiveStudents().filter(st => !s.locked[st.card]);
+      if (!candidates.length) { showToast("All cards already locked!", "bg-amber-300 text-slate-950"); return; }
+      const batch = shuffleArray(candidates).slice(0, limit);
+      const opts = ["A","B","C","D"];
+      batch.forEach((st, i) => {
+        const pick = Math.random() < 0.72 ? q.correct : opts[Math.floor(Math.random() * 4)];
+        lockCard(st.card, pick, i > 2);
+      });
+      AudioEngine.scanLock(Object.keys(s.locked).length);
+      showToast(`Scanned ${batch.length} cards!`, "bg-emerald-400 text-slate-950");
+    }
+
+    function comboBonus(streak) {
+      if (streak >= 4) return 100;
+      if (streak === 3) return 50;
+      if (streak === 2) return 25;
+      return 0;
+    }
+
+    function syncLearnUI() {
+      const on = !!(state.session && state.session.learning);
+      $("live-bgm-paused-pill").classList.toggle("hidden", !on);
+      $("btn-hdr-learn").classList.toggle("ring-4", on);
+      $("btn-hdr-learn").classList.toggle("ring-yellow-300", on);
+      $("btn-hdr-learn").textContent = on ? "⏸ Learn / 學習" : "🎵 Learn / 學習";
+      $("btn-remote-learn").textContent = on ? "⏸ Learn ON (Resume BGM)" : "🎵 Learn Mode / 學習討論";
+    }
+
+    function toggleLearnMode() {
+      const s = state.session; if (!s) return;
+      clearTimeout(finaleAutoTimer);
+      s.learning = !s.learning;
+      AudioEngine.bgmPaused = s.learning;
+      AudioEngine.click();
+      syncLearnUI();
+      renderOptions();
+      showToast(
+        s.learning ? "Learn Mode ON · BGM Paused" : "Learn Mode OFF · BGM Resumed",
+        s.learning ? "bg-cyan-300 text-slate-950" : "bg-emerald-400 text-slate-950"
+      );
+    }
+
+    function revealAnswer() {
+      const s = state.session; if (!s || s.revealed) return;
+      s.revealed = true;
+      clearTimer();
+      setPhase("reveal");
+      AudioEngine.revealDrumroll();
+      const q = s.questions[s.qIdx];
+      const mult = s.qIdx === s.x2Index ? 2 : 1;
+
+      const counts = { A: 0, B: 0, C: 0, D: 0 };
+      let correctCount = 0; let wrongCount = 0; let totalDmg = 0;
+      const active = getActiveStudents();
+
+      active.forEach(st => {
+        const lk = s.locked[st.card];
+        if (!lk) { s.streaks[st.card] = 0; return; }
+        counts[lk.opt]++;
+        if (lk.correct) {
+          correctCount++;
+          s.correctCounts[st.card] = (s.correctCounts[st.card] || 0) + 1;
+          const stStreak = (s.streaks[st.card] || 0) + 1;
+          s.streaks[st.card] = stStreak;
+          s.maxStreaks[st.card] = Math.max(s.maxStreaks[st.card] || 0, stStreak);
+          const pts = (100 + comboBonus(stStreak)) * mult;
+          lk.pts = pts; lk.streak = stStreak;
+          s.scores[st.card] = (s.scores[st.card] || 0) + pts;
+          totalDmg += pts;
+        } else {
+          wrongCount++;
+          s.wrongCounts[st.card] = (s.wrongCounts[st.card] || 0) + 1;
+          s.streaks[st.card] = 0;
+        }
+      });
+
+      const pct = active.length ? Math.round((correctCount / active.length) * 100) : 0;
+      const wrongTop = ["A","B","C","D"].filter(k => k !== q.correct).sort((a,b) => counts[b]-counts[a])[0];
+      s.reports.push({
+        qId: q.id, prompt: q.prompt, correct: q.correct,
+        accuracy: pct, correctCount, total: active.length,
+        wrongTop: counts[wrongTop] > 0 ? `${wrongTop} (${counts[wrongTop]})` : "—",
+        originalQuestion: q
+      });
+
+      setTimeout(() => {
+        renderOptions();
+        // Inline vote bars rendered by renderOptions()
+        renderMascotStrip();
+        if (pct >= 50) { AudioEngine.revealCorrect(); launchConfetti(pct >= 80 ? 55 : 28); }
+        else AudioEngine.revealWrong();
+
+        if (s.mode === "boss") {
+          const isFinalQ = s.qIdx >= s.questions.length - 1;
+          const isCritBlock = pct >= 90 && active.length > 0;
+          const isTeamBonus = pct >= 75 && active.length > 0;
+          const missRate = active.length > 0 ? (wrongCount / active.length) : 0;
+          const isCounterattack = !isCritBlock && missRate >= 0.25 && wrongCount >= 2;
+          let floatTag = null;
+
+          // Class accuracy bonus laser (rewards teamwork over lone streaks)
+          if (isTeamBonus) {
+            totalDmg += (s.bossBonusLaser || 200);
+            floatTag = `⚡ TEAM BONUS +${s.bossBonusLaser || 200}!`;
+          }
+          if (isCritBlock) {
+            totalDmg += 250;
+            floatTag = "🛡️ CRITICAL BLOCK!";
+          }
+
+          // Plasma Shield check: halves damage unless class hits 80%+ to SHATTER
+          if (s.bossShieldActive) {
+            if (pct >= 80 && active.length > 0) {
+              s.bossShieldActive = false;
+              totalDmg += 180;
+              floatTag = "💥 SHIELD SHATTERED!";
+              AudioEngine.bossLaser();
+            } else {
+              totalDmg = Math.round(totalDmg * 0.5);
+              floatTag = "🛡️ SHIELD ABSORBED 50%!";
+              AudioEngine.bossShieldHit();
+            }
+          }
+
+          if (totalDmg > 0) {
+            s.bossHp = Math.max(0, s.bossHp - totalDmg);
+            fireBossLasers(totalDmg, floatTag);
+          }
+
+          // Phase 2: MECHA-GLITCH Reboot if defeated before the final round
+          if (s.bossHp <= 0 && !isFinalQ && s.bossPhase === 1) {
+            s.bossPhase = 2;
+            const origMax = s.bossOrigMax || s.bossMax;
+            s.bossMax = Math.max(300, Math.round(origMax * 0.45));
+            s.bossHp = s.bossMax;
+            s.bossShieldActive = false;
+            setTimeout(() => {
+              AudioEngine.bossPhase2();
+              const pop = document.createElement("div");
+              pop.className = "dmg-float text-2xl sm:text-4xl text-rose-300";
+              pop.style.left = "50%"; pop.style.top = "14px";
+              pop.textContent = "🤖 PHASE 2: MECHA-GLITCH!";
+              $("live-stage").appendChild(pop);
+              document.body.classList.add("glitch-shake", "glitch-flash");
+              setTimeout(() => document.body.classList.remove("glitch-shake", "glitch-flash"), 520);
+              setTimeout(() => pop.remove(), 1700);
+              renderBossAndTeams();
+            }, 600);
+          } else {
+            // Trigger Plasma Shield once when dropping below 50% HP
+            const hpPctNow = (s.bossHp / s.bossMax) * 100;
+            if (!s.bossShieldUsed && s.bossHp > 0 && hpPctNow < 50 && !isFinalQ) {
+              s.bossShieldUsed = true;
+              s.bossShieldActive = true;
+              setTimeout(() => {
+                AudioEngine.bossShieldHit();
+                showToast("🛡️ GLITCH BOT raised a Plasma Shield! Hit 80%+ next round to shatter it!", "bg-sky-400 text-slate-950");
+                renderBossAndTeams();
+              }, 700);
+            }
+
+            // Stronger Counter-Heal + Glitch Counterattack shake
+            if (!isCritBlock && wrongCount >= 3 && s.bossHp > 0) {
+              const healAmt = wrongCount * (s.bossHealPerWrong || 75);
+              s.bossHp = Math.min(s.bossMax, s.bossHp + healAmt);
+              setTimeout(() => {
+                const pop = document.createElement("div");
+                pop.className = `dmg-float text-2xl sm:text-4xl ${isCounterattack ? 'text-rose-300' : 'text-emerald-300'}`;
+                pop.style.left = "52%"; pop.style.top = "12px";
+                pop.textContent = isCounterattack ? `⚡ COUNTERATTACK! +${healAmt} HP` : `+${healAmt} HP HEAL!`;
+                $("live-stage").appendChild(pop);
+                AudioEngine.revealWrong();
+                if (isCounterattack) {
+                  document.body.classList.add("glitch-shake", "glitch-flash");
+                  setTimeout(() => document.body.classList.remove("glitch-shake", "glitch-flash"), 520);
+                }
+                setTimeout(() => pop.remove(), 1450);
+                renderBossAndTeams();
+              }, 650);
+            }
+          }
+        }
+        if (active.filter(st => !!s.locked[st.card]).length === 0) {
+          showToast("Tip: Tap 'Demo Scans' below first to see mascots react!", "bg-sky-300 text-slate-950");
+        }
+        renderBossAndTeams();
+        renderRemotePanel();
+        if (s.qIdx === s.questions.length - 1 && !s.finaleAutoShown) {
+          s.finaleAutoShown = true;
+          clearTimeout(finaleAutoTimer);
+          finaleAutoTimer = setTimeout(() => {
+            if (state.session === s && state.view === "live" && !s.learning) {
+              openFinalePopup();
+            }
+          }, 1850);
+        }
+      }, 360);
+    }
+
+    function renderVoteBars(counts, correctKey, total) {
+      const wrap = $("vote-bars");
+      wrap.classList.remove("hidden");
+      const palette = { A: "bg-red-500", B: "bg-blue-500", C: "bg-yellow-400", D: "bg-emerald-500" };
+      wrap.innerHTML = ["A","B","C","D"].map(k => {
+        const pct = Math.round((counts[k] / total) * 100);
+        const h = Math.max(18, Math.round(pct * 0.72));
+        return `<div class="flex flex-col items-center justify-end h-full gap-0.5 min-h-0">
+          <span class="font-num text-[10px] font-bold leading-none ${k === correctKey ? 'text-emerald-600' : 'text-slate-500'}">${counts[k]} (${pct}%)</span>
+          <div class="w-full max-w-[74px] ${palette[k]} rounded-t-lg border-2 border-slate-900 transition-all duration-500" style="height:${h}%"></div>
+          <span class="font-num text-[10px] font-extrabold leading-none text-slate-900">${k === correctKey ? '✓ ' : ''}${k}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function fireBossLasers(dmg, tag = null) {
+      AudioEngine.bossLaser();
+      const svg = $("laser-overlay");
+      svg.classList.remove("hidden");
+      const beams = [120, 260, 400, 560, 720, 880];
+      const colors = ["#22d3ee","#facc15","#f472b6","#34d399","#a78bfa","#38bdf8"];
+      svg.innerHTML = beams.map((x, i) =>
+        `<line x1="${x}" y1="490" x2="220" y2="30" stroke="${colors[i]}" stroke-width="10" stroke-linecap="round" opacity="0.88"/>`
+      ).join("");
+      const bossEl = $("boss-mini-svg");
+      bossEl.classList.add("boss-hit");
+      if (!state.calmMode) $("question-card").classList.add("screen-shake");
+      const pop = document.createElement("div");
+      pop.className = "dmg-float text-3xl sm:text-5xl text-amber-300";
+      pop.style.left = "24%"; pop.style.top = "10px";
+      pop.textContent = tag ? `${tag} -${dmg}!` : `COMBO -${dmg}!`;
+      $("live-stage").appendChild(pop);
+      setTimeout(() => {
+        svg.classList.add("hidden");
+        bossEl.classList.remove("boss-hit");
+        $("question-card").classList.remove("screen-shake");
+        pop.remove();
+      }, 1100);
+    }
+
+    function nextQuestion() {
+      const s = state.session; if (!s) return;
+      s.learning = false;
+      AudioEngine.bgmPaused = false;
+      syncLearnUI();
+      if (s.qIdx < s.questions.length - 1) {
+        s.qIdx++;
+        loadQuestion();
+      } else {
+        openFinalePopup();
+      }
+    }
+
+    function finishSession() {
+      clearTimer();
+      const s = state.session;
+      const cls = getClass(s.classId);
+      const earnedXp = 120 + (s.mode === "boss" && s.bossHp === 0 ? 100 : 0);
+      cls.xp += earnedXp;
+      cls.level = 1 + Math.floor(cls.xp / 250);
+      saveState();
+
+      AudioEngine.victory();
+      launchConfetti(80);
+      switchView("results");
+
+      const active = getActiveStudents();
+      const ranked = active.map(st => ({ ...st, score: s.scores[st.card] || 0, maxStreak: s.maxStreaks[st.card] || 0 }))
+        .sort((a,b) => b.score - a.score);
+
+      $("res-kicker").textContent = `${cls.name} · +${earnedXp} STAR JAR XP`;
+      const hero = $("res-hero-panel");
+      if (s.mode === "boss") {
+        const won = s.bossHp <= 0;
+        $("res-title").textContent = won ? "BOSS DEFEATED! 🎉" : "GREAT BATTLE! ⭐";
+        hero.innerHTML = `<div class="flex flex-col items-center gap-2 text-center">
+          ${glitchBotSVG(110)}
+          <div class="font-num text-xl text-amber-300 font-bold">HP LEFT: ${s.bossHp} / ${s.bossMax}</div>
+          <div class="flex flex-wrap justify-center gap-2 mt-1">
+            <span class="bg-amber-400 text-slate-950 rounded-full px-3 py-1 text-xs font-extrabold border-2 border-slate-950">🏅 Boss Breaker Badge</span>
+            <span class="bg-cyan-400 text-slate-950 rounded-full px-3 py-1 text-xs font-extrabold border-2 border-slate-950">🔥 Team Spirit</span>
+          </div>
+        </div>`;
+      } else if (s.mode === "team") {
+        const teams = getActiveTeams(s.teamCount);
+        const teamStats = teams.map(tm => {
+          const m = active.filter(st => st.team === tm.id);
+          const avg = m.length ? Math.round(m.reduce((a, x) => a + (s.scores[x.card] || 0), 0) / m.length) : 0;
+          const maxStreak = m.length ? Math.max(...m.map(x => s.maxStreaks[x.card] || 0)) : 0;
+          const mvp = m.slice().sort((a,b) => (s.scores[b.card]||0) - (s.scores[a.card]||0))[0];
+          return { ...tm, avg, count: m.length, maxStreak, mvp };
+        }).sort((a,b) => b.avg - a.avg || b.maxStreak - a.maxStreak);
+        const isExactTie = teamStats.length >= 2 && teamStats[0].avg === teamStats[1].avg && teamStats[0].maxStreak === teamStats[1].maxStreak;
+        $("res-title").textContent = isExactTie ? "👑 CO-CHAMPIONS! TIE!" : `${teamStats[0].label.toUpperCase()} WINS! 🏆`;
+        hero.innerHTML = `<div class="grid gap-3" style="grid-template-columns: repeat(${teams.length}, minmax(0, 1fr));">${teamStats.map((tm, i) =>
+          `<div class="rounded-2xl border-2 ${tm.bg} ${i===0 ? 'ring-4 ring-amber-300' : ''} p-3 text-center flex flex-col items-center gap-1">
+            <div class="font-title text-base sm:text-lg">${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "⭐"} ${tm.label}</div>
+            <div class="font-num text-2xl sm:text-3xl font-bold text-white">${tm.avg} avg</div>
+            <div class="text-[11px] text-indigo-100">${tm.count} students · 🔥 max ${tm.maxStreak}</div>
+            ${tm.mvp ? `<div class="flex items-center gap-1 bg-slate-950/50 rounded-full px-2 py-0.5 mt-1">${mascotSVG(tm.mvp.card, 20)}<span class="text-[10px] font-bold">MVP ${tm.mvp.name}</span></div>` : ""}
+          </div>`).join("")}</div>`;
+      } else {
+        const top = ranked.slice(0, 5);
+        $("res-title").textContent = "ARCADE PODIUM 🏆";
+        hero.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-5 gap-2.5">${top.map((st, i) =>
+          `<div class="rounded-2xl border-2 ${i === 0 ? 'border-amber-300 bg-amber-400/20' : 'border-indigo-400/40 bg-slate-900/70'} p-2.5 flex flex-col items-center gap-1">
+            <div class="text-lg font-title">${i === 0 ? "👑 #1" : `#${i+1}`}</div>
+            ${mascotSVG(st.card, 52)}
+            <div class="font-bold text-sm text-white truncate max-w-full">${st.name}</div>
+            <div class="font-num text-lg font-bold text-amber-300">${st.score}</div>
+            ${st.maxStreak >= 2 ? `<span class="text-[10px] bg-orange-500 rounded-full px-2 py-0.5 font-bold">🔥 x${st.maxStreak}</span>` : ""}
+          </div>`).join("")}</div>`;
+      }
+
+      const missed = s.reports.filter(r => r.accuracy < 70);
+      $("btn-replay-missed").textContent = `⚡ Replay Missed (${missed.length})`;
+      $("btn-replay-missed").disabled = missed.length === 0;
+      $("btn-export-report").textContent = "⬇ Export Report (CSV)";
+      $("btn-res-home").textContent = "🏠 Arcade Hub";
+
+      const qTable = s.reports.length ? `<table class="w-full text-xs sm:text-sm text-left mb-4">
+        <thead><tr class="text-cyan-300 border-b border-indigo-400/30">
+          <th class="py-1.5 pr-2">Question</th><th class="py-1.5 pr-2">Ans</th><th class="py-1.5 pr-2">Accuracy</th><th class="py-1.5">Top Wrong</th>
+        </tr></thead>
+        <tbody>${s.reports.map(r => `<tr class="border-b border-indigo-400/15">
+          <td class="py-1.5 pr-2 font-quiz">${r.prompt}</td>
+          <td class="py-1.5 pr-2 font-num font-bold text-emerald-300">${r.correct}</td>
+          <td class="py-1.5 pr-2 font-num font-bold ${r.accuracy >= 70 ? 'text-emerald-300' : 'text-amber-300'}">${r.accuracy}% (${r.correctCount}/${r.total})</td>
+          <td class="py-1.5 text-rose-300 font-num">${r.wrongTop}</td>
+        </tr>`).join("")}</tbody>
+      </table>` : `<p class="text-xs text-amber-200 mb-3">Game ended early before any questions were revealed.</p>`;
+
+      const sTable = `<div class="text-xs font-title text-amber-300 mb-1.5">ALL PLAYERS SCOREBOARD (✓ CORRECT / ✕ WRONG)</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">${ranked.map((st, idx) => `<div class="bg-slate-900/75 border ${idx===0?'border-amber-300':'border-indigo-400/25'} rounded-xl px-2 py-1.5 flex items-center justify-between gap-1.5">
+          <div class="flex items-center gap-1.5 min-w-0">
+            ${mascotSVG(st.card, 26)}
+            <div class="min-w-0">
+              <div class="text-[11px] font-bold text-white truncate">#${String(st.card).padStart(2,'0')} ${st.name}</div>
+              <div class="text-[10px] font-num"><span class="text-emerald-300">✓${s.correctCounts[st.card]||0}</span> <span class="text-rose-300">✕${s.wrongCounts[st.card]||0}</span></div>
+            </div>
+          </div>
+          <span class="font-num text-sm font-bold text-amber-300 shrink-0">${st.score}</span>
+        </div>`).join("")}</div>`;
+
+      $("res-report-table").innerHTML = qTable + sTable;
+    }
+
+    // =========================================================================
+    // 8. REMOTE PANEL (SIMULATED iPHONE/iPAD CONTROLLER)
+    // =========================================================================
+    function renderRemotePanel() {
+      const s = state.session; if (!s) return;
+      const active = getActiveStudents();
+      const lockedCount = active.filter(st => !!s.locked[st.card]).length;
+      $("remote-scan-count").textContent = `${lockedCount}/${active.length}`;
+
+      const counts = { A:0, B:0, C:0, D:0 };
+      Object.values(s.locked).forEach(lk => { counts[lk.opt] = (counts[lk.opt] || 0) + 1; });
+      const bg = { A:"bg-red-500/80", B:"bg-blue-500/80", C:"bg-yellow-400 text-slate-950", D:"bg-emerald-500/80" };
+      $("remote-peek-bars").innerHTML = ["A","B","C","D"].map(k =>
+        `<div class="${bg[k]} rounded-lg py-1">${k}: ${counts[k]}</div>`
+      ).join("");
+
+      const students = getSessionStudents();
+      $("remote-card-grid").innerHTML = students.map(st => {
+        const isAbs = !!s.absent[st.card];
+        const lk = s.locked[st.card];
+        const cls = isAbs ? "opacity-30 grayscale border-slate-700" : (lk ? "border-emerald-400 bg-emerald-500/20" : "border-indigo-400/30 bg-slate-800/70");
+        return `<button data-card="${st.card}" class="remote-card-btn rounded-xl border-2 ${cls} p-1 flex flex-col items-center cursor-pointer">
+          ${mascotSVG(st.card, 28)}
+          <span class="text-[9px] font-num font-bold">${isAbs ? "ABS" : (lk ? lk.opt : `#${String(st.card).padStart(2,'0')}`)}</span>
+        </button>`;
+      }).join("");
+
+      document.querySelectorAll(".remote-card-btn").forEach(btn => {
+        btn.addEventListener("click", () => openManualCardModal(Number(btn.dataset.card)));
+      });
+    }
+
+    function openManualCardModal(cardNum) {
+      const s = state.session; if (!s) return;
+      const st = getClass(s.classId).students.find(x => x.card === cardNum);
+      const lk = s.locked[cardNum];
+      const isAbs = !!s.absent[cardNum];
+      openModal(`
+        <div class="flex items-center gap-3 mb-3">
+          ${mascotSVG(cardNum, 56)}
+          <div>
+            <div class="font-title text-lg text-amber-300">#${String(cardNum).padStart(2,'0')} ${st.name}</div>
+            <div class="text-xs text-cyan-200">${isAbs ? "Marked Absent" : (lk ? `Locked: ${lk.opt}` : "Not scanned yet")}</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-4 gap-2 mb-3">
+          ${["A","B","C","D"].map(k => `<button data-opt="${k}" class="manual-lock-btn btn-arcade py-2.5 text-sm font-title ${k==='A'?'bg-red-500':k==='B'?'bg-blue-500':k==='C'?'bg-yellow-400 text-slate-950':'bg-emerald-500'}">${k}</button>`).join("")}
+        </div>
+        <div class="flex gap-2 justify-end">
+          <button id="m-unlock" class="btn-arcade bg-amber-400 text-slate-950 px-3 py-1.5 text-xs">🔓 Unlock</button>
+          <button id="m-absent" class="btn-arcade bg-slate-700 text-white px-3 py-1.5 text-xs">${isAbs ? "Mark Present" : "Mark Absent"}</button>
+          <button id="m-close" class="btn-arcade bg-indigo-500 text-white px-3 py-1.5 text-xs">Close</button>
+        </div>
+      `);
+      document.querySelectorAll(".manual-lock-btn").forEach(b => {
+        b.onclick = () => {
+          delete s.absent[cardNum];
+          delete s.locked[cardNum];
+          lockCard(cardNum, b.dataset.opt);
+          closeModal();
+        };
+      });
+      $("m-unlock").onclick = () => { delete s.locked[cardNum]; renderMascotStrip(); renderRemotePanel(); closeModal(); };
+      $("m-absent").onclick = () => {
+        s.absent[cardNum] = !s.absent[cardNum];
+        if (s.absent[cardNum]) delete s.locked[cardNum];
+        renderMascotStrip(); renderBossAndTeams(); renderRemotePanel(); closeModal();
+      };
+      $("m-close").onclick = closeModal;
+    }
+
+    function openLiveScores() {
+      const s = state.session; if (!s) return;
+      const active = getActiveStudents();
+      const ranked = active.map(st => ({ ...st, score: s.scores[st.card] || 0, streak: s.streaks[st.card] || 0 }))
+        .sort((a,b) => b.score - a.score);
+      if (s.mode === "team") {
+        const stats = TEAM_DEFS.map(tm => {
+          const m = active.filter(st => st.team === tm.id);
+          const avg = m.length ? Math.round(m.reduce((a,x) => a + (s.scores[x.card]||0), 0) / m.length) : 0;
+          return { ...tm, avg, count: m.length };
+        }).sort((a,b) => b.avg - a.avg);
+        openModal(`<div class="font-title text-xl text-amber-300 mb-3 text-center">🏆 LIVE TEAM SCORES</div>
+          <div class="flex flex-col gap-2 mb-4">${stats.map((tm,i) => `<div class="rounded-2xl border-2 ${tm.bg} px-4 py-2.5 flex items-center justify-between">
+            <span class="font-title text-base">${i===0?'👑 ':''}${tm.label} <span class="text-xs font-sans opacity-80">(${tm.count})</span></span>
+            <span class="font-num text-2xl font-bold text-white">${tm.avg} avg</span>
+          </div>`).join("")}</div>
+          <div class="text-center"><button id="sc-close" class="btn-arcade bg-emerald-400 text-slate-950 px-6 py-1.5 text-sm">Close</button></div>`);
+      } else {
+        const top = ranked.slice(0, 10);
+        openModal(`<div class="font-title text-xl text-amber-300 mb-3 text-center">🏆 LIVE TOP 10</div>
+          <div class="flex flex-col gap-1.5 mb-4 max-h-72 overflow-y-auto scroll-clean pr-1">${top.map((st,i) => `<div class="rounded-xl bg-slate-900/80 border border-indigo-400/30 px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-num font-bold text-sm w-6 text-amber-300">#${i+1}</span>
+              ${mascotSVG(st.card, 32)}
+              <span class="font-bold text-sm text-white truncate">${st.name}</span>
+              ${st.streak >= 2 ? `<span class="text-[10px] bg-orange-500 rounded-full px-1.5 font-num font-bold">🔥${st.streak}</span>` : ""}
+            </div>
+            <span class="font-num text-lg font-bold text-emerald-300 shrink-0">${st.score}</span>
+          </div>`).join("")}</div>
+          <div class="text-center"><button id="sc-close" class="btn-arcade bg-emerald-400 text-slate-950 px-6 py-1.5 text-sm">Close</button></div>`);
+      }
+      $("sc-close").onclick = closeModal;
+    }
+
+    function openLuckyPick() {
+      const s = state.session; if (!s) return;
+      const pool = getActiveStudents();
+      if (!pool.length) return;
+      openModal(`<div class="text-center py-3">
+        <div class="font-title text-xl text-amber-300 mb-3">🎲 LUCKY PICK!</div>
+        <div id="lucky-slot" class="flex flex-col items-center gap-2 min-h-[140px] justify-center"></div>
+        <button id="lucky-close" class="btn-arcade bg-emerald-400 text-slate-950 px-6 py-2 text-sm mt-4">Done</button>
+      </div>`);
+      $("lucky-close").onclick = closeModal;
+      let ticks = 0;
+      const spin = () => {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        $("lucky-slot").innerHTML = `${mascotSVG(pick.card, 88)}<div class="font-title text-2xl text-white">#${String(pick.card).padStart(2,'0')} ${pick.name}</div>`;
+        AudioEngine.tick();
+        ticks++;
+        if (ticks < 14) setTimeout(spin, 65 + ticks * 16);
+        else { AudioEngine.revealCorrect(); launchConfetti(22); }
+      };
+      spin();
+    }
+
+    function closeTeamRevealModal() {
+      const ov = $("team-reveal-overlay");
+      if (ov) ov.classList.add("hidden");
+    }
+
+    function openTeamRevealModal() {
+      const ov = $("team-reveal-overlay");
+      if (!ov) return;
+      const cls = getClass();
+      const limit = Math.max(1, Math.min(40, state.playerCount || 20));
+      const pool = cls.students.slice(0, limit).filter(st => !(state.preAbsent && state.preAbsent[st.card]));
+      const tCount = Math.min(state.teamCount || 4, Math.max(2, pool.length));
+      const teams = getActiveTeams(tCount);
+      const gridCols = tCount === 2 ? "sm:grid-cols-2" : tCount === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-4";
+      const showEn = state.lang !== "zh";
+      const showZh = state.lang !== "en";
+
+      ov.innerHTML = `
+        <div class="team-reveal-card">
+          <div class="flex items-start justify-between gap-3 mb-3 shrink-0">
+            <div>
+              <h2 class="font-title text-2xl sm:text-3xl text-amber-300 tracking-wide">
+                ${showEn ? '👥 Your Teams!' : '👥 分組名單！'}
+              </h2>
+              <p class="text-xs sm:text-sm text-indigo-200 font-zh mt-0.5">
+                ${showEn ? `${pool.length} playing cards sorted into ${teams.length} teams` : `${pool.length} 張卡片已分成 ${teams.length} 組`}
+                ${(showEn && showZh) ? ` · ${pool.length} 張卡片已分成 ${teams.length} 組` : ''}
+              </p>
+            </div>
+            <button id="tr-close-x" class="btn-arcade bg-slate-800 text-slate-200 border-slate-950 w-9 h-9 text-base flex items-center justify-center shrink-0" aria-label="Close">✕</button>
+          </div>
+          <div class="grid grid-cols-1 ${gridCols} gap-3 overflow-y-auto scroll-clean pr-1 pb-1">
+            ${teams.map(tm => {
+              const members = pool.filter(st => st.team === tm.id).sort((a, b) => a.card - b.card);
+              return `
+                <div class="rounded-2xl border-2 ${tm.bg} p-3 flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-title text-base sm:text-lg tracking-wide text-white">${tm.label}</span>
+                    <span class="font-num text-xs font-extrabold px-2 py-0.5 rounded-full bg-slate-900/75 text-white">${members.length}</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${members.length ? members.map(m => `
+                      <span class="team-chip-num">
+                        ${mascotSVG(m.card, 22)}
+                        <span>#${String(m.card).padStart(2, '0')}</span>
+                      </span>
+                    `).join("") : `<span class="text-xs text-slate-300/70 italic">—</span>`}
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-indigo-400/20 shrink-0">
+            <button id="tr-reshuffle" class="btn-arcade bg-purple-500 text-white border-purple-800 px-4 py-2 text-xs sm:text-sm font-zh">
+              🔀 ${showEn ? (showZh ? 'Re-Shuffle / 重抽' : 'Re-Shuffle') : '重抽分組'}
+            </button>
+            <button id="tr-done" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-5 py-2 text-xs sm:text-sm font-zh">
+              ✓ ${showEn ? (showZh ? 'Exit & Ready to Play! / 完成準備開始' : 'Exit & Ready to Play!') : '關閉並準備開始！'}
+            </button>
+          </div>
+        </div>
+      `;
+      ov.classList.remove("hidden");
+
+      $("tr-close-x").onclick = () => { AudioEngine.click(); closeTeamRevealModal(); };
+      $("tr-done").onclick = () => { AudioEngine.click(); closeTeamRevealModal(); };
+      $("tr-reshuffle").onclick = () => {
+        const shuffled = shuffleArray(pool);
+        shuffled.forEach((st, idx) => { st.team = teams[idx % teams.length].id; });
+        saveState();
+        AudioEngine.revealCorrect();
+        openTeamRevealModal();
+      };
+    }
+
+    function openModal(html) {
+      $("modal-box").innerHTML = html;
+      $("modal-overlay").classList.remove("hidden");
+    }
+    function closeModal() { $("modal-overlay").classList.add("hidden"); }
+
+    // =========================================================================
+    // 9. DECK STUDIO (EDIT / IMPORT JSON & CSV / PRE-IMPORT PREVIEW)
+    // =========================================================================
+    function renderDeckStudio() {
+      const list = $("deck-list");
+      list.innerHTML = state.decks.map(d => {
+        const active = d.id === state.selectedDeckEditorId;
+        return `<button data-id="${d.id}" class="deck-item-btn text-left rounded-xl p-2.5 border-2 ${active ? 'bg-indigo-500/40 border-amber-300' : 'bg-slate-900/70 border-indigo-400/25'}">
+          <div class="font-bold text-sm text-white truncate">${d.title}</div>
+          <div class="text-[11px] text-cyan-300 font-num">${d.questions.length} questions</div>
+        </button>`;
+      }).join("");
+      document.querySelectorAll(".deck-item-btn").forEach(b => {
+        b.onclick = () => { state.selectedDeckEditorId = b.dataset.id; renderDeckStudio(); };
+      });
+
+      const deck = state.decks.find(d => d.id === state.selectedDeckEditorId) || state.decks[0];
+      $("deck-title-input").value = deck.title;
+      $("deck-title-input").oninput = e => { deck.title = e.target.value; saveState(); };
+
+      $("question-editor-list").innerHTML = deck.questions.map((q, i) => `
+        <div class="bg-slate-900/80 border-2 border-indigo-400/30 rounded-2xl p-2.5 flex flex-col gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-num text-xs font-bold bg-amber-400 text-slate-950 rounded-full px-2 py-0.5">Q${i+1}</span>
+            <input data-i="${i}" data-f="icon" value="${q.icon || '⭐'}" class="q-edit w-12 text-center bg-slate-800 border border-indigo-400/40 rounded-lg py-1 text-base" title="Emoji/Icon" />
+            <input data-i="${i}" data-f="prompt" value="${q.prompt.replace(/"/g,'&quot;')}" class="q-edit flex-1 bg-slate-800 border border-indigo-400/40 rounded-lg px-2.5 py-1 text-sm font-quiz text-white" />
+            <button data-i="${i}" class="q-del btn-arcade bg-rose-500 text-white px-2 py-1 text-[10px]">✕</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+            ${["a","b","c","d"].map(k => `<input data-i="${i}" data-f="${k}" value="${(q[k]||'').replace(/"/g,'&quot;')}" placeholder="${k.toUpperCase()}" class="q-edit bg-slate-800 border border-indigo-400/30 rounded-lg px-2 py-1 font-quiz text-white" />`).join("")}
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <label class="text-emerald-300 font-bold">Correct:
+              <select data-i="${i}" data-f="correct" class="q-edit bg-slate-800 border border-emerald-400/40 rounded px-1.5 py-0.5 ml-1 text-white">
+                ${["A","B","C","D"].map(k => `<option ${q.correct===k?'selected':''}>${k}</option>`).join("")}
+              </select>
+            </label>
+            <label class="text-amber-300 font-bold">Timer:
+              <select data-i="${i}" data-f="timer" class="q-edit bg-slate-800 border border-amber-400/40 rounded px-1.5 py-0.5 ml-1 text-white">
+                ${[0,15,30,45,60].map(sec => `<option value="${sec}" ${Number(q.timer)===sec?'selected':''}>${sec===0?'Off':sec+'s'}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+        </div>
+      `).join("");
+
+      document.querySelectorAll(".q-edit").forEach(inp => {
+        inp.addEventListener("change", () => {
+          const idx = Number(inp.dataset.i);
+          const f = inp.dataset.f;
+          deck.questions[idx][f] = f === "timer" ? Number(inp.value) : inp.value;
+          saveState();
+        });
+      });
+      document.querySelectorAll(".q-del").forEach(btn => {
+        btn.onclick = () => { deck.questions.splice(Number(btn.dataset.i), 1); saveState(); renderDeckStudio(); };
+      });
+    }
+
+    function downloadText(filename, text, mime) {
+      const blob = new Blob([text], { type: mime });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    // =========================================================================
+    // 10. CLASS MANAGER
+    // =========================================================================
+    function renderClassManager() {
+      const panel = $("class-list-panel");
+      panel.innerHTML = state.classes.map(c => {
+        const active = c.id === state.selectedClassEditorId;
+        return `<button data-id="${c.id}" class="cls-item-btn text-left rounded-xl p-2.5 border-2 ${active ? 'bg-purple-500/40 border-amber-300' : 'bg-slate-900/70 border-indigo-400/25'}">
+          <div class="font-bold text-sm text-white">${c.name}</div>
+          <div class="text-[11px] text-amber-300 font-num">⭐ Lv.${c.level} · ${c.xp} XP</div>
+        </button>`;
+      }).join("");
+      document.querySelectorAll(".cls-item-btn").forEach(b => {
+        b.onclick = () => { state.selectedClassEditorId = b.dataset.id; renderClassManager(); };
+      });
+
+      const cls = getClass(state.selectedClassEditorId);
+      $("class-name-input").value = cls.name;
+      $("class-name-input").oninput = e => { cls.name = e.target.value; saveState(); };
+      $("class-star-jar").textContent = `🏺 Star Jar: Lv.${cls.level} (${cls.xp} XP)`;
+
+      $("roster-grid").innerHTML = cls.students.map((st, i) => `
+        <div class="bg-slate-900/80 border border-indigo-400/30 rounded-xl p-1.5 flex items-center gap-1.5">
+          <div class="shrink-0">${mascotSVG(st.card, 32)}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[10px] font-num text-cyan-300 font-bold">#${String(st.card).padStart(2,'0')} · ${st.team}</div>
+            <input data-i="${i}" value="${st.name}" class="st-name-in w-full bg-transparent text-xs font-bold text-white border-b border-indigo-400/25 outline-none" />
+          </div>
+        </div>
+      `).join("");
+      document.querySelectorAll(".st-name-in").forEach(inp => {
+        inp.onchange = () => { cls.students[Number(inp.dataset.i)].name = inp.value; saveState(); };
+      });
+    }
+
+    // =========================================================================
+    // 11. PRINTABLE A4 ARUCO-STYLE CARDS & MASCOT GALLERY
+    // =========================================================================
+    function arucoGridSVG(cardNum, size = 340) {
+      // Deterministic 5x5 high-contrast unique pattern with solid black border (ArUco style)
+      const cells = [];
+      let seed = cardNum * 2654435761;
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const isWhite = (r === 0 && c === 0) ? true : (r === 4 && c === 4) ? false : ((seed >> 24) & 1) === 1;
+          if (isWhite) cells.push(`<rect x="${c + 1}" y="${r + 1}" width="1" height="1" fill="#ffffff"/>`);
+        }
+      }
+      return `<svg width="${size}" height="${size}" viewBox="0 0 7 7" shape-rendering="crispEdges">
+        <rect width="7" height="7" fill="#000000"/>${cells.join("")}
+      </svg>`;
+    }
+
+    function renderPrintableCards() {
+      const sel = $("card-filter-select");
+      if (!sel.options.length) {
+        sel.innerHTML = `<option value="sample">Sample (1–4)</option><option value="all">All 40 Cards</option>` +
+          Array.from({length:40}, (_, i) => `<option value="${i+1}">Only #${String(i+1).padStart(2,'0')} (${MASCOT_DATA[i][0]})</option>`).join("");
+      }
+      const val = sel.value;
+      const list = val === "all" ? Array.from({length:40}, (_,i)=>i+1) : (val === "sample" ? [1,2,3,4] : [Number(val)]);
+      $("cards-preview-wrap").innerHTML = list.map(num => `
+        <div class="print-a4-card relative bg-white text-slate-900 rounded-2xl shadow-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-between p-6" style="width:min(100%, 420px); aspect-ratio: 210 / 297;">
+          <div class="w-full flex items-center justify-between">
+            <div class="flex items-center gap-1.5">
+              ${mascotSVG(num, 38)}
+              <div>
+                <div class="font-num text-lg font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
+                <div class="text-[9px] font-bold text-slate-500 leading-none">CardPop</div>
+              </div>
+            </div>
+            <div class="text-slate-400 font-num font-bold text-lg tracking-widest">△ A</div>
+            <div class="w-12"></div>
+          </div>
+
+          <div class="w-full flex items-center justify-between gap-2 my-auto">
+            <div class="text-slate-400 font-num font-bold text-lg" style="writing-mode:vertical-rl; transform:rotate(180deg);">□ D</div>
+            <div class="p-3 bg-white border border-slate-200">${arucoGridSVG(num, 220)}</div>
+            <div class="text-slate-400 font-num font-bold text-lg" style="writing-mode:vertical-rl;">◇ B</div>
+          </div>
+
+          <div class="w-full flex items-center justify-between">
+            <div class="w-12"></div>
+            <div class="text-slate-400 font-num font-bold text-lg tracking-widest">○ C</div>
+            <div class="flex items-center gap-1.5">
+              ${mascotSVG(num, 38)}
+              <div>
+                <div class="font-num text-lg font-bold leading-none text-indigo-700">#${String(num).padStart(2,'0')}</div>
+                <div class="text-[9px] font-bold text-slate-500 leading-none">CardPop</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderMascotGallery() {
+      $("mascot-gallery-grid").innerHTML = MASCOT_DATA.map((m, i) => `
+        <div class="panel-glass rounded-2xl p-2 flex flex-col items-center gap-1 mascot-bob" style="animation-delay:${-(i%8)*0.25}s">
+          ${mascotSVG(i + 1, 68)}
+          <div class="font-num text-[11px] font-bold text-amber-300">#${String(i+1).padStart(2,'0')}</div>
+          <div class="text-[10px] font-bold text-white text-center truncate w-full">${m[0]}</div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // 12. EVENT WIRING
+    // =========================================================================
+    function wireEvents() {
+      $("btn-home").onclick = () => { AudioEngine.click(); switchView("hub"); };
+      $("btn-fullscreen").onclick = toggleFullscreen;
+      $("btn-open-fullscreen-hub").onclick = toggleFullscreen;
+      $("btn-lang").onclick = () => {
+        AudioEngine.click();
+        state.lang = state.lang === "both" ? "en" : (state.lang === "en" ? "zh" : "both");
+        applyI18n(); saveState();
+      };
+      $("btn-calm").onclick = () => {
+        AudioEngine.click();
+        state.calmMode = !state.calmMode;
+        applyI18n(); saveState();
+        showToast(state.calmMode ? "Calm Mode ON · 溫和模式已開啟" : "Live Arcade Mode ON", "bg-cyan-300 text-slate-950");
+      };
+      $("btn-audio").onclick = () => {
+        AudioEngine.ensure(); AudioEngine.startBgm();
+        $("audio-popover").classList.toggle("hidden");
+      };
+      $("btn-mute-all").onclick = () => { AudioEngine.muted = !AudioEngine.muted; AudioEngine.syncLevels(); applyI18n(); };
+      $("slider-bgm").oninput = e => { AudioEngine.bgmVol = Number(e.target.value) / 100; AudioEngine.syncLevels(); };
+      $("slider-sfx").oninput = e => { AudioEngine.sfxVol = Number(e.target.value) / 100; AudioEngine.syncLevels(); };
+      $("select-vibe").onchange = e => { AudioEngine.vibe = e.target.value; showToast(`Vibe: ${e.target.options[e.target.selectedIndex].text}`, "bg-indigo-300 text-slate-950"); };
+
+      const updatePlayerCount = (delta) => {
+        const next = Math.max(1, Math.min(40, (state.playerCount || 20) + delta));
+        state.playerCount = next;
+        Object.keys(state.preAbsent || {}).forEach(k => { if (Number(k) > next) delete state.preAbsent[k]; });
+        saveState(); AudioEngine.click(); renderHub();
+      };
+      $("btn-players-minus").onclick = () => updatePlayerCount(-1);
+      $("btn-players-plus").onclick = () => updatePlayerCount(1);
+      $("btn-open-attendance").onclick = () => { AudioEngine.click(); openTeamGeneratorModal(true); };
+      $("btn-hub-connect-remote").onclick = () => { AudioEngine.click(); openConnectRemoteModal(); };
+      $("hub-deck-select").onchange = e => { state.activeDeckId = e.target.value; saveState(); renderHub(); };
+      $("hub-mode-select").onchange = e => { state.mode = e.target.value; saveState(); renderHub(); };
+      $("hub-team-count").onchange = e => { state.teamCount = Number(e.target.value); saveState(); renderHub(); };
+      if ($("hub-boss-diff")) $("hub-boss-diff").onchange = e => { state.bossDifficulty = e.target.value; saveState(); renderHub(); };
+      if ($("btn-view-teams")) $("btn-view-teams").onclick = () => { AudioEngine.click(); openTeamRevealModal(); };
+      $("btn-open-team-gen").onclick = () => { AudioEngine.click(); openTeamGeneratorModal(); };
+
+      $("btn-launch-game").onclick = () => startSession();
+      $("nav-decks").onclick = () => { AudioEngine.click(); switchView("decks"); };
+      // Classes tile removed per user request (Players stepper handles #01-#N directly)
+      $("nav-cards").onclick = () => { AudioEngine.click(); switchView("cards"); };
+      $("nav-mascots").onclick = () => { AudioEngine.click(); switchView("mascots"); };
+
+      $("btn-toggle-remote").onclick = () => { AudioEngine.click(); $("remote-drawer").classList.toggle("hidden"); };
+      $("btn-close-remote").onclick = () => { $("remote-drawer").classList.add("hidden"); };
+      $("btn-quick-demo-votes").onclick = () => { simScanWave(40); };
+      $("btn-sim-wave").onclick = () => simScanWave(10);
+      $("btn-sim-all").onclick = () => simScanWave(40);
+      $("btn-hdr-reveal").onclick = revealAnswer;
+      $("btn-hdr-learn").onclick = toggleLearnMode;
+      $("btn-hdr-next").onclick = nextQuestion;
+      const confirmEndGame = () => {
+        const s = state.session; if (!s) return;
+        AudioEngine.click();
+        openModal(`<div class="text-center py-2">
+          <div class="font-title text-xl text-rose-300 mb-2">End Game Early? / 確定結束遊戲？</div>
+          <p class="text-sm text-indigo-100 mb-4">You have revealed <b>${s.reports.length} / ${s.questions.length}</b> questions. This will show the final scoreboard and accuracy report.</p>
+          <div class="flex justify-center gap-3">
+            <button id="end-cancel" class="btn-arcade bg-slate-700 text-white px-4 py-2 text-sm">Keep Playing</button>
+            <button id="end-confirm" class="btn-arcade bg-rose-500 text-white border-rose-800 px-5 py-2 text-sm">⏹ End & Show Scores</button>
+          </div>
+        </div>`);
+        $("end-cancel").onclick = closeModal;
+        $("end-confirm").onclick = () => { closeModal(); finishSession(); };
+      };
+      $("btn-hdr-scores").onclick = () => { AudioEngine.click(); openLiveScores(); };
+      $("btn-hdr-end").onclick = confirmEndGame;
+      $("btn-remote-end").onclick = confirmEndGame;
+      $("btn-remote-reveal").onclick = revealAnswer;
+      $("btn-remote-learn").onclick = toggleLearnMode;
+      $("btn-remote-next").onclick = nextQuestion;
+      $("btn-remote-freeze").onclick = () => {
+        if (!state.session) return;
+        state.session.frozen = !state.session.frozen;
+        $("live-freeze-badge").classList.toggle("hidden", !state.session.frozen);
+        AudioEngine.click();
+      };
+      $("btn-remote-lucky").onclick = openLuckyPick;
+      $("btn-remote-reset-q").onclick = () => {
+        if (!state.session) return;
+        state.session.locked = {}; state.session.revealed = false;
+        loadQuestion(); showToast("Question unlocked & reset!", "bg-amber-300 text-slate-950");
+      };
+
+      $("btn-live-tts").onclick = () => {
+        if (!state.session) return;
+        const q = state.session.questions[state.session.qIdx];
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(q.prompt);
+          u.lang = "en-US"; u.rate = 0.88;
+          window.speechSynthesis.speak(u);
+        }
+      };
+
+      $("btn-replay-missed").onclick = () => {
+        const missed = state.session.reports.filter(r => r.accuracy < 70).map(r => r.originalQuestion);
+        if (missed.length) startSession(missed);
+      };
+      $("btn-export-report").onclick = () => {
+        const rows = ["Question,Answer,Accuracy,Correct,Total,TopWrong"];
+        state.session.reports.forEach(r => rows.push(`"${r.prompt.replace(/"/g,'""')}",${r.correct},${r.accuracy}%,${r.correctCount},${r.total},"${r.wrongTop}"`));
+        downloadText(`cardpop-report-${state.roomCode}.csv`, "\uFEFF" + rows.join("\n"), "text/csv;charset=utf-8");
+        showToast("Report CSV downloaded!", "bg-sky-400 text-slate-950");
+      };
+      $("btn-res-home").onclick = () => switchView("hub");
+
+      // Deck Studio
+      $("btn-new-deck").onclick = () => {
+        const id = "d-" + Date.now();
+        state.decks.push({ id, title: "New English Deck", questions: [{ id: "q-"+Date.now(), prompt: "New question?", icon: "⭐", image: "", a: "A", b: "B", c: "C", d: "D", correct: "A", timer: 30 }] });
+        state.selectedDeckEditorId = id; saveState(); renderDeckStudio();
+      };
+      $("btn-add-question").onclick = () => {
+        const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
+        deck.questions.push({ id: "q-" + Date.now(), prompt: "Which one is...?", icon: "❓", image: "", a: "Option A", b: "Option B", c: "Option C", d: "Option D", correct: "A", timer: 30 });
+        saveState(); renderDeckStudio();
+      };
+      $("btn-export-json").onclick = () => {
+        const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
+        downloadText(`${deck.title.replace(/\W+/g,'_')}.json`, JSON.stringify(deck, null, 2), "application/json");
+      };
+      $("btn-export-csv").onclick = () => {
+        const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
+        const lines = ["prompt,a,b,c,d,correct,timer,icon"];
+        deck.questions.forEach(q => lines.push(`"${q.prompt.replace(/"/g,'""')}","${q.a}","${q.b}","${q.c}","${q.d}",${q.correct},${q.timer},"${q.icon||''}"`));
+        downloadText(`${deck.title.replace(/\W+/g,'_')}.csv`, "\uFEFF" + lines.join("\n"), "text/csv;charset=utf-8");
+      };
+      $("input-import-file").onchange = e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            let parsedQs = [];
+            if (file.name.endsWith(".json")) {
+              const obj = JSON.parse(reader.result);
+              parsedQs = Array.isArray(obj) ? obj : (obj.questions || []);
+            } else {
+              const lines = reader.result.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean).slice(1);
+              parsedQs = lines.map((ln, i) => {
+                const cols = ln.split(",").map(s => s.replace(/^"|"$/g, "").trim());
+                return { id: "imp-"+Date.now()+i, prompt: cols[0]||"", a: cols[1]||"", b: cols[2]||"", c: cols[3]||"", d: cols[4]||"", correct: (cols[5]||"A").toUpperCase(), timer: Number(cols[6])||30, icon: cols[7]||"⭐" };
+              });
+            }
+            openModal(`<div class="font-title text-lg text-amber-300 mb-2">Pre-Import Preview (${parsedQs.length} Qs)</div>
+              <div class="max-h-56 overflow-y-auto scroll-clean text-xs mb-3">
+                ${parsedQs.map((q,i) => `<div class="py-1 border-b border-indigo-400/20 flex justify-between"><span>${i+1}. ${q.prompt || '<b class="text-rose-400">BLANK</b>'}</span><span class="font-num ${['A','B','C','D'].includes(q.correct)?'text-emerald-300':'text-rose-400'}">${q.correct}</span></div>`).join("")}
+              </div>
+              <div class="flex justify-end gap-2">
+                <button id="imp-cancel" class="btn-arcade bg-slate-700 text-white px-3 py-1.5 text-xs">Cancel</button>
+                <button id="imp-confirm" class="btn-arcade bg-emerald-400 text-slate-950 px-4 py-1.5 text-xs">Import Deck</button>
+              </div>`);
+            $("imp-cancel").onclick = closeModal;
+            $("imp-confirm").onclick = () => {
+              const id = "d-" + Date.now();
+              state.decks.push({ id, title: file.name.replace(/\.(json|csv)$/i,""), questions: parsedQs });
+              state.selectedDeckEditorId = id; saveState(); closeModal(); renderDeckStudio();
+              showToast(`Imported ${parsedQs.length} questions!`, "bg-emerald-400 text-slate-950");
+            };
+          } catch (err) {
+            showToast("Could not read file!", "bg-rose-400 text-white");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      };
+
+      // Classes
+      $("btn-new-class").onclick = () => {
+        const id = "c-" + Date.now();
+        state.classes.push({ id, name: `Class ${state.classes.length + 1}`, grade: "Grade 4", xp: 0, level: 1, students: makeDefaultStudents(40) });
+        state.selectedClassEditorId = id; saveState(); renderClassManager();
+      };
+      $("btn-shuffle-teams").onclick = () => {
+        const cls = getClass(state.selectedClassEditorId);
+        const ids = shuffleArray(cls.students.map((_, i) => i));
+        ids.forEach((studentIdx, pos) => { cls.students[studentIdx].team = TEAM_DEFS[pos % 4].id; });
+        saveState(); renderClassManager(); showToast("Teams shuffled! / 已隨機分隊", "bg-amber-300 text-slate-950");
+      };
+
+      // Cards
+      $("card-filter-select").onchange = renderPrintableCards;
+      $("btn-do-print").onclick = () => window.print();
+
+      // Close popover/modal when clicking outside
+      document.addEventListener("click", e => {
+        const pop = $("audio-popover");
+        if (!pop.classList.contains("hidden") && !pop.contains(e.target) && !$("btn-audio").contains(e.target)) {
+          pop.classList.add("hidden");
+        }
+      });
+      $("modal-overlay").onclick = e => { if (e.target === $("modal-overlay")) closeModal(); };
+    }
+
+    // INIT
+    populateStars();
+    applyI18n();
+    wireEvents();
+    renderHub();
+  </script>
+</body>
+</html>
