@@ -239,29 +239,47 @@
       filter: grayscale(0.85);
     }
 
-    /* Mascot tile animations */
+    /* Mascot tile animations — keep .m-tile boxes 100% STILL (no screen shift / scrollbar flicker);
+       animate only the cute inner avatar SVG! */
     .mascot-bob { animation: mBob 2.8s ease-in-out infinite; }
     @keyframes mBob {
       0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-3px); }
+      50% { transform: translateY(-2px); }
     }
-    .mascot-pop { animation: mPop 0.42s cubic-bezier(.22,1.5,.36,1); }
+    .mascot-pop { animation: mPop 0.36s cubic-bezier(.22,1.4,.36,1); }
     @keyframes mPop {
-      0% { transform: scale(0.6) rotateY(90deg); }
-      60% { transform: scale(1.16) rotateY(-8deg); }
-      100% { transform: scale(1) rotateY(0); }
+      0% { transform: scale(0.75); }
+      65% { transform: scale(1.08); }
+      100% { transform: scale(1); }
     }
-    .mascot-jump { animation: mJump 0.7s ease-in-out infinite alternate; }
+    .mascot-jump { animation: mJump 0.85s ease-in-out infinite alternate; }
     @keyframes mJump {
       from { transform: translateY(0) scale(1); }
-      to { transform: translateY(-8px) scale(1.08); }
+      to { transform: translateY(-3px) scale(1.04); }
     }
-    .mascot-wobble { animation: mWobble 0.55s ease; }
+    .mascot-wobble { animation: mWobble 0.5s ease; }
     @keyframes mWobble {
       0%,100% { transform: rotate(0); }
-      20% { transform: rotate(-10deg); }
-      45% { transform: rotate(10deg); }
-      70% { transform: rotate(-6deg); }
+      25% { transform: rotate(-7deg); }
+      55% { transform: rotate(7deg); }
+      80% { transform: rotate(-4deg); }
+    }
+    /* Lock .m-tile grid boxes strictly stationary even when carrying animation state classes */
+    .m-tile.mascot-bob,
+    .m-tile.mascot-pop,
+    .m-tile.mascot-jump,
+    .m-tile.mascot-wobble {
+      animation: none !important;
+      transform: none !important;
+    }
+    /* Animate only the mascot icon inside */
+    .m-tile.mascot-bob .m-tile-avatar { animation: mBob 2.8s ease-in-out infinite; }
+    .m-tile.mascot-pop .m-tile-avatar { animation: mPop 0.36s cubic-bezier(.22,1.4,.36,1); }
+    .m-tile.mascot-jump .m-tile-avatar { animation: mJump 0.85s ease-in-out infinite alternate; }
+    .m-tile.mascot-wobble .m-tile-avatar { animation: mWobble 0.5s ease; }
+    /* Steady emerald glow on correct tiles during Reveal (no layout overflow) */
+    .m-tile.mascot-jump {
+      box-shadow: inset 0 0 0 2px #6ee7b7, 0 0 8px rgba(52, 211, 153, 0.45) !important;
     }
 
     .boss-float { animation: bFloat 3.2s ease-in-out infinite; }
