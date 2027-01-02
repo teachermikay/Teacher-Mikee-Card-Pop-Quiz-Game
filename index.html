@@ -723,7 +723,8 @@
       #view-hub { justify-content: flex-start !important; padding: 6px 12px 6px 12px !important; }
       #view-hub > div { gap: 8px !important; }
       #view-hub .title-float { max-width: 260px !important; }
-      #view-hub p { margin-top: 2px !important; font-size: 11px !important; line-height: 1.2 !important; }
+      #view-hub p:not(#hub-tagline) { margin-top: 2px !important; font-size: 11px !important; line-height: 1.2 !important; }
+      #hub-tagline { font-size: 13px !important; letter-spacing: 0.13em !important; margin-top: 0 !important; }
       #hub-peeker-left svg, #hub-peeker-right svg { width: 40px !important; height: 40px !important; }
       #hub-setup-card, #view-hub .panel-glass { padding: 10px 14px !important; }
       #view-hub .btn-arcade { padding-top: 7px !important; padding-bottom: 7px !important; }
@@ -756,14 +757,42 @@
       filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));
     }
     @media (max-height: 660px) {
-      #view-hub { justify-content: center !important; padding: 4px 12px !important; }
+      /* Non-fullscreen Hub: anchor top so CARDPOP logo is NEVER clipped */
+      #view-hub { justify-content: flex-start !important; padding: 6px 12px 10px 12px !important; }
       #view-hub > div { gap: 6px !important; }
-      #view-hub .title-float { max-width: 390px !important; }
-      #hub-peeker-left svg, #hub-peeker-right svg { width: 52px !important; height: 52px !important; }
+      #view-hub .title-float { max-width: 310px !important; }
+      #hub-peeker-left svg, #hub-peeker-right svg { width: 46px !important; height: 46px !important; }
+      #hub-tagline-wrap { padding: 2px 12px !important; }
+      #hub-tagline { font-size: 12px !important; letter-spacing: 0.12em !important; }
       #hub-mascot-parade { margin-top: 0 !important; gap: 4px !important; }
       #hub-mascot-parade svg { width: 28px !important; height: 28px !important; }
       #view-hub .panel-glass { padding: 8px 14px !important; }
       #nav-decks, #nav-cards, #nav-mascots { padding-top: 8px !important; padding-bottom: 8px !important; }
+
+      /* Non-fullscreen Live Stage (incl. Boss Battle w/ 28-40 cards): prevent A/B overlapping #question-card */
+      #view-live:not(.hidden) {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 5px !important;
+        padding: 4px 8px 6px 8px !important;
+        overflow-y: auto !important;
+      }
+      #view-live > div { flex-shrink: 0; }
+      #question-card {
+        flex: 0 0 auto !important;
+        min-height: 100px !important;
+        max-height: none !important;
+        padding: 8px 14px !important;
+      }
+      #q-visual-wrap { max-height: 92px !important; }
+      #options-grid { gap: 5px !important; flex-shrink: 0 !important; }
+      #options-grid .btn-opt {
+        min-height: 38px !important;
+        padding: 3px 14px !important;
+        border-bottom-width: 4px !important;
+      }
+      #mascot-strip { max-height: 24vh !important; }
+      #mascot-strip-wrap { max-height: none !important; flex-shrink: 0 !important; }
     }
     @media (min-height: 661px) {
       #view-hub { justify-content: center !important; padding: 12px 18px !important; }
@@ -918,10 +947,16 @@
               </div>
               <div id="hub-peeker-right" class="hidden sm:block mascot-bob shrink-0" style="animation-delay:-1.2s"></div>
             </div>
-            <p class="-mt-1 text-sm sm:text-lg font-extrabold tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_0_#141438]">
-              Flip it. Lock it. Win it!
-            </p>
-            <div class="mt-0.5 text-xs sm:text-sm font-extrabold tracking-wide text-amber-200 inline-block bg-slate-950/55 border border-amber-300/40 rounded-full px-3 py-0.5 mt-1 shadow">Made by Teacher Mikee</div>
+            <div id="hub-tagline-wrap" class="mt-0.5 inline-flex items-center gap-2 px-4 py-0.5 sm:py-1 rounded-full bg-[#141438]/75 border-2 border-amber-300/65 shadow-[0_3px_0_#0f102b,0_0_20px_rgba(251,191,36,0.38)]">
+              <span class="text-cyan-300 text-xs sm:text-sm leading-none">✦</span>
+              <p id="hub-tagline" class="text-xs sm:text-base font-black tracking-[0.14em] uppercase bg-gradient-to-r from-amber-200 via-pink-300 to-cyan-200 bg-clip-text text-transparent">
+                Flip it. Lock it. Win it!
+              </p>
+              <span class="text-amber-300 text-xs sm:text-sm leading-none">✦</span>
+            </div>
+            <div class="mt-1 block">
+              <span class="text-[11px] sm:text-xs font-extrabold tracking-wide text-amber-200 inline-block bg-slate-950/55 border border-amber-300/40 rounded-full px-3 py-0.5 shadow">Made by Teacher Mikee</span>
+            </div>
             <p id="hub-subtitle" class="text-xs sm:text-sm text-cyan-100/95 mt-0.5 font-zh font-bold"></p>
           </div>
 
@@ -1097,7 +1132,7 @@
         <div id="options-grid" class="grid grid-cols-2 gap-2 sm:gap-3 min-h-0"></div>
 
         <!-- Adaptive 40-Mascot Lock Strip -->
-        <div class="bg-slate-950/70 border-2 border-indigo-400/35 rounded-2xl p-1.5 sm:p-2 min-w-0 shrink-0 flex flex-col" style="max-height:34vh;">
+        <div id="mascot-strip-wrap" class="bg-slate-950/70 border-2 border-indigo-400/35 rounded-2xl p-1.5 sm:p-2 min-w-0 shrink-0 flex flex-col" style="max-height:34vh;">
           <div class="flex items-center justify-between px-1 mb-1 text-[11px] sm:text-xs font-bold gap-2">
             <span class="text-cyan-300 font-zh truncate" data-i18n="lockedStripTitle"></span>
             <div class="flex items-center gap-2 shrink-0">
