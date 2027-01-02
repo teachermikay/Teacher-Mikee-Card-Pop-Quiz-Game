@@ -373,18 +373,20 @@
       overflow: hidden;
     }
 
-    /* Adaptive 40-mascot grid on Live TV */
+    /* Roomy, classroom-readable mascot grid on Live TV (10 per row) */
     #mascot-strip {
       display: grid;
-      grid-template-columns: repeat(20, minmax(0, 1fr));
-      gap: 4px;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 6px;
     }
-    @media (max-width: 1080px) {
-      #mascot-strip { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    @media (max-width: 900px) {
+      #mascot-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
     }
     @media (max-width: 640px) {
-      #mascot-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+      #mascot-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
     }
+    #mascot-strip .m-tile svg { width: 38px; height: 38px; }
+    #mascot-strip .m-tile .font-num { font-size: 11px !important; line-height: 1.1; }
 
     .pulse-glow { animation: pGlow 1.8s ease-in-out infinite; }
     @keyframes pGlow {
@@ -560,6 +562,76 @@
       border: 1.5px solid rgba(255,255,255,0.16);
       font-family: 'Fredoka', sans-serif; font-weight: 700;
       font-size: 13px; color: #fff;
+    }
+
+
+    /* Compact clickable picture clue frame + subtle magnifier badge */
+    #q-visual-wrap { position: relative; cursor: zoom-in; transition: transform 0.16s ease, box-shadow 0.16s ease; }
+    #q-visual-wrap:hover { transform: scale(1.03); box-shadow: 0 8px 20px rgba(79,70,229,0.22); }
+    #q-visual-wrap::after {
+      content: "🔍";
+      position: absolute; right: 6px; bottom: 5px;
+      font-size: 13px; line-height: 1;
+      background: rgba(22,24,58,0.72); color: #fff;
+      border-radius: 999px; padding: 3px 5px;
+      pointer-events: none; opacity: 0.88;
+    }
+
+    /* Spring-Zoom Picture Lightbox */
+    #pic-zoom-overlay {
+      position: fixed; inset: 0; z-index: 88;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px;
+      background: rgba(10, 12, 32, 0.78);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      cursor: zoom-out;
+    }
+    #pic-zoom-overlay.hidden { display: none !important; }
+    .pic-zoom-card {
+      width: min(92vw, 760px); max-height: 82vh;
+      border-radius: 28px;
+      background: linear-gradient(160deg, #fffdf7, #eef2ff);
+      border: 4px solid #16183a;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.6), 0 0 0 4px rgba(129,140,248,0.55);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 18px 22px; overflow: hidden;
+      animation: picSpringIn 0.36s cubic-bezier(.22,1.28,.36,1);
+    }
+    @keyframes picSpringIn {
+      from { opacity: 0; transform: scale(0.45); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    .pic-zoom-media {
+      width: 100%; max-height: 58vh;
+      display: flex; align-items: center; justify-content: center;
+      font-size: clamp(110px, 28vh, 230px); line-height: 1.05;
+    }
+    .pic-zoom-media img {
+      max-width: 100%; max-height: 56vh;
+      object-fit: contain; border-radius: 18px;
+    }
+
+    /* Edge-to-edge maximized bottom player avatar tiles */
+    #mascot-strip {
+      gap: 4px !important;
+    }
+    .m-tile {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      overflow: hidden;
+      padding: 2px 1px 0 1px !important;
+      border-radius: 10px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .m-tile svg { width: 100% !important; height: auto !important; max-width: 48px; max-height: 48px; display: block; }
+    .m-tile-compact svg { max-width: 34px; max-height: 34px; }
+    .m-tile-bar {
+      width: 100%;
+      background: rgba(9, 11, 30, 0.82);
+      display: flex; align-items: center; justify-content: center; gap: 3px;
+      padding: 1px 2px; margin-top: 1px;
+      font-family: 'Fredoka', sans-serif; font-weight: 800; line-height: 1.15;
     }
 
   </style>
@@ -828,7 +900,7 @@
           <!-- Main Bright Question Card (Side-by-Side Picture + Question, ALWAYS spacious!) -->
           <div id="question-card" class="relative flex-1 bg-[#fffdf7] text-[#16183a] border-4 border-[#12142f] rounded-3xl shadow-2xl flex flex-col p-2.5 sm:p-4 min-h-0 min-w-0 overflow-hidden">
             <div id="q-split-wrap" class="flex-1 min-h-0 w-full flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-5 overflow-hidden">
-              <div id="q-visual-wrap" class="sm:w-[34%] h-full max-h-[44%] sm:max-h-full w-full flex items-center justify-center rounded-2xl bg-indigo-50 border-indigo-200/80 p-2 overflow-hidden shrink-0" style="border-width:3px;"></div>
+              <div id="q-visual-wrap" title="Tap to zoom picture / 點擊放大圖片" class="sm:w-[24%] h-full max-h-[38%] sm:max-h-full w-full flex items-center justify-center rounded-2xl bg-indigo-50 border-indigo-200/80 p-1.5 overflow-hidden shrink-0" style="border-width:3px;"></div>
               <div class="sm:flex-1 min-w-0 min-h-0 h-full w-full flex items-center justify-center px-2 sm:px-4">
                 <div id="q-text" class="font-quiz font-bold text-center sm:text-left leading-tight break-words w-full" style="font-size: clamp(1.4rem, 3.4vw, 3.2rem);"></div>
               </div>
@@ -962,7 +1034,7 @@
               <button id="btn-do-print" class="btn-arcade bg-emerald-400 text-slate-950 border-emerald-700 px-4 py-1.5 text-xs font-zh">🖨️ Print A4</button>
             </div>
           </div>
-          <div id="cards-preview-wrap" class="flex flex-col items-center gap-5 pb-6"></div>
+          <div id="cards-preview-wrap" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pb-6 items-start justify-items-center"></div>
         </div>
       </section>
 
@@ -1108,11 +1180,11 @@
       <button id="mr-btn-next" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-3.5 text-base font-zh">⏭ Next<br><span class="text-xs">下一題</span></button>
       <button id="mr-btn-learn" class="btn-arcade bg-cyan-400 text-slate-950 border-cyan-700 py-3 text-sm font-zh">🎵 Learn / 學習</button>
       <button id="mr-btn-read" class="btn-arcade bg-sky-500 text-white border-sky-800 py-3 text-sm font-zh">🔊 Read / 朗讀</button>
-      <button id="mr-btn-freeze" class="btn-arcade bg-indigo-500 text-white border-indigo-800 py-2.5 text-xs font-zh">⏸ Freeze / 暫停</button>
       <button id="mr-btn-lucky" class="btn-arcade bg-purple-500 text-white border-purple-800 py-2.5 text-xs font-zh">🎲 Lucky Pick</button>
       <button id="mr-btn-reset-q" class="btn-arcade bg-orange-500 text-white border-orange-800 py-2.5 text-xs font-zh">🔓 Reset Q / 重置</button>
-      <button id="mr-btn-end" class="btn-arcade bg-rose-500 text-white border-rose-800 py-2.5 text-xs font-zh">⏹ End / 結束</button>
     </div>
+    <button id="mr-btn-zoom" class="mt-2 w-full btn-arcade bg-indigo-500 text-white border-indigo-800 py-2.5 text-xs sm:text-sm font-zh shrink-0">🔍 Zoom Picture / 放大圖片</button>
+    <button id="mr-btn-end" class="mt-2 w-full btn-arcade bg-rose-500 text-white border-rose-800 py-3 text-sm font-zh shrink-0">⏹ End Game / 結束遊戲</button>
     <button id="mr-btn-demo" class="mt-2 w-full btn-arcade bg-slate-800 text-cyan-200 border-slate-950 py-2 text-xs font-zh shrink-0">🎭 Demo Scans (Test All)</button>
     <div class="mt-4 pt-3 border-t border-indigo-400/20 flex-1 min-h-0 flex flex-col">
       <div class="text-xs font-bold text-indigo-200 mb-2">Tap to record a card answer / 手動輸入卡片答案:</div>
@@ -1146,6 +1218,27 @@
     <div class="relative z-10 mt-auto p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent flex items-center justify-between gap-2">
       <div id="sc-status-text" class="text-xs font-bold text-white/95 truncate">Point camera at multiple cards — green = right, red = wrong</div>
       <button id="sc-reset-q" class="btn-arcade bg-amber-400 text-slate-950 border-amber-700 px-3 py-1 text-[11px] shrink-0">Reset</button>
+    </div>
+  </div>
+
+  <!-- MOBILE REMOTE END-GAME CONFIRMATION POP-UP (SYNCED WITH SMARTBOARD!) -->
+  <div id="mr-end-modal" class="hidden fixed inset-0 z-[110] bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="w-full max-w-xs rounded-3xl border-2 border-rose-400/70 bg-gradient-to-b from-slate-900 to-indigo-950 p-5 text-center shadow-2xl">
+      <div class="text-4xl mb-2">⏹</div>
+      <div class="font-title text-2xl text-rose-300">End Game?</div>
+      <div class="font-zh text-sm font-bold text-indigo-100 mt-1 mb-4">確定要結束這場遊戲嗎？</div>
+      <div class="flex gap-2.5">
+        <button id="mr-end-cancel" class="flex-1 btn-arcade bg-slate-700 text-white border-slate-900 py-2.5 text-xs font-zh">Keep Playing</button>
+        <button id="mr-end-confirm" class="flex-1 btn-arcade bg-rose-500 text-white border-rose-800 py-2.5 text-xs font-zh">End Game</button>
+      </div>
+    </div>
+  </div>
+  <!-- SPRING-ZOOM PICTURE CLUE LIGHTBOX (SYNCED WITH PHONE REMOTE!) -->
+  <div id="pic-zoom-overlay" class="hidden" role="dialog" aria-modal="true">
+    <div class="pic-zoom-card">
+      <div id="pz-media" class="pic-zoom-media"></div>
+      <div id="pz-caption" class="mt-3 w-full text-center font-quiz font-bold text-[#16183a] text-lg sm:text-2xl leading-snug border-t-2 border-indigo-200/80 pt-2.5"></div>
+      <div class="mt-2 text-[11px] font-bold text-indigo-500 font-zh">Tap anywhere to shrink · 點擊縮小</div>
     </div>
   </div>
 
@@ -1689,7 +1782,7 @@
     function makeDefaultStudents(count = 40) {
       return Array.from({ length: count }, (_, i) => ({
         card: i + 1,
-        name: SAMPLE_NAMES[i] || `Seat ${String(i + 1).padStart(2, "0")}`,
+        name: `#${String(i + 1).padStart(2, "0")}`,
         team: TEAM_DEFS[i % 4].id
       }));
     }
@@ -1745,6 +1838,18 @@
         const raw = localStorage.getItem("cardpop_demo_v1");
         if (raw) {
           const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.classes)) {
+            const sampleSet = new Set(SAMPLE_NAMES);
+            parsed.classes.forEach(cls => {
+              if (Array.isArray(cls.students)) {
+                cls.students.forEach(st => {
+                  if (!st.name || sampleSet.has(st.name) || /^Seat\s+\d+$/i.test(st.name)) {
+                    st.name = `#${String(st.card).padStart(2, "0")}`;
+                  }
+                });
+              }
+            });
+          }
           return { ...DEFAULT_STATE, ...parsed, view: "hub", session: null };
         }
       } catch (e) {}
@@ -2498,14 +2603,14 @@
           badgeCls = "bg-cyan-300 text-slate-950";
           anim = "mascot-pop"; badge = "🔒";
         } else { anim = "mascot-bob"; }
-        return `<div class="relative rounded-lg border-2 ${ring} ${bgTint} p-0.5 flex flex-col items-center justify-center ${anim}" title="#${String(st.card).padStart(2,'0')} ${st.name}">
-          <div class="w-full ${compact ? 'max-w-[26px]' : 'max-w-[34px]'} aspect-square flex items-center justify-center">${mascotSVG(st.card, compact ? 22 : 28)}</div>
-          <div class="flex items-center justify-center gap-0.5 leading-none font-num font-bold">
-            <span class="text-[7px] sm:text-[8px] text-indigo-200">#${String(st.card).padStart(2,'0')}</span>
-            ${(s.scores[st.card]||0) > 0 ? `<span class="text-[7px] sm:text-[8px] text-amber-300">·${s.scores[st.card]}</span>` : ""}
+        return `<div class="m-tile ${compact ? 'm-tile-compact' : ''} border-2 ${ring} ${bgTint} ${anim}" title="#${String(st.card).padStart(2,'0')}">
+          <div class="w-[84%] flex-1 flex items-center justify-center leading-none">${mascotSVG(st.card, compact ? 34 : 48)}</div>
+          <div class="m-tile-bar">
+            <span class="text-[10px] sm:text-xs text-white">#${String(st.card).padStart(2,'0')}</span>
+            ${(s.scores[st.card]||0) > 0 ? `<span class="text-[10px] sm:text-xs text-amber-300">·${s.scores[st.card]}</span>` : ""}
           </div>
-          ${badge ? `<span class="absolute -top-1.5 -right-1.5 text-[9px] font-extrabold leading-none ${badgeCls} rounded-full w-4 h-4 flex items-center justify-center shadow">${badge}</span>` : ""}
-          ${(s.streaks[st.card]||0) >= 2 ? `<span class="absolute -top-1.5 -left-1 text-[8px] leading-none bg-orange-500 text-white rounded-full px-1 font-num font-bold">🔥${s.streaks[st.card]}</span>` : ""}
+          ${badge ? `<span class="absolute top-0.5 right-0.5 text-[9px] font-extrabold leading-none ${badgeCls} rounded-full w-4 h-4 flex items-center justify-center shadow">${badge}</span>` : ""}
+          ${(s.streaks[st.card]||0) >= 2 ? `<span class="absolute top-0.5 left-0.5 text-[8px] leading-none bg-orange-500 text-white rounded-full px-1 font-num font-bold">🔥${s.streaks[st.card]}</span>` : ""}
         </div>`;
       };
 
@@ -2531,10 +2636,10 @@
         }).join("");
       } else {
         strip.style.display = "grid";
-        strip.style.gridTemplateColumns = students.length <= 20
+        strip.style.gridTemplateColumns = students.length <= 10
           ? `repeat(${Math.max(1, students.length)}, minmax(0, 1fr))`
           : "";
-        strip.style.gap = students.length <= 20 ? "5px" : "";
+        strip.style.gap = "6px";
         strip.innerHTML = students.map(st => renderTile(st, false)).join("");
       }
     }
@@ -3256,7 +3361,7 @@
       const val = sel.value;
       const list = val === "all" ? Array.from({length:40}, (_,i)=>i+1) : (val === "sample" ? [1,2,3,4] : [Number(val)]);
       $("cards-preview-wrap").innerHTML = list.map(num => `
-        <div class="print-a4-card relative bg-white text-slate-900 rounded-2xl shadow-2xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-between p-5" style="width:min(100%, 440px); aspect-ratio: 210 / 297;">
+        <div class="print-a4-card relative bg-white text-slate-900 rounded-2xl shadow-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-between p-2.5 w-full" style="aspect-ratio: 210 / 297;">
           <div class="w-full flex items-center justify-between">
             <div class="flex items-center gap-2">
               <div class="card-corner-svg">${mascotSVG(num, 42)}</div>
@@ -3265,19 +3370,19 @@
                 <div class="card-corner-brand text-[10px] font-bold text-slate-500 leading-none mt-0.5">CardPop</div>
               </div>
             </div>
-            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl tracking-widest">△ A</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-xs sm:text-sm tracking-wide">△ A</div>
             <div class="w-14"></div>
           </div>
 
           <div class="w-full flex items-center justify-between gap-2 my-auto">
-            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl shrink-0" style="writing-mode:vertical-rl; transform:rotate(180deg);">□ D</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-xs sm:text-sm shrink-0" style="writing-mode:vertical-rl; transform:rotate(180deg);">□ D</div>
             <div class="aruco-box bg-white p-2 border border-slate-200 mx-auto">${arucoGridSVG(num, 300)}</div>
-            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl shrink-0" style="writing-mode:vertical-rl;">◇ B</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-xs sm:text-sm shrink-0" style="writing-mode:vertical-rl;">◇ B</div>
           </div>
 
           <div class="w-full flex items-center justify-between">
             <div class="w-14"></div>
-            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-2xl tracking-widest" style="transform:rotate(180deg);">○ C</div>
+            <div class="card-edge-lbl text-slate-700 font-num font-extrabold text-xs sm:text-sm tracking-wide" style="transform:rotate(180deg);">○ C</div>
             <div class="flex items-center gap-2" style="transform:rotate(180deg);">
               <div class="card-corner-svg">${mascotSVG(num, 42)}</div>
               <div>
@@ -3358,7 +3463,7 @@
       $("btn-hdr-reveal").onclick = revealAnswer;
       $("btn-hdr-learn").onclick = toggleLearnMode;
       $("btn-hdr-next").onclick = nextQuestion;
-      const confirmEndGame = () => {
+      const openSyncedEndModal = (fromRemote = false) => {
         const s = state.session; if (!s) return;
         AudioEngine.click();
         openModal(`<div class="text-center py-2">
@@ -3369,9 +3474,19 @@
             <button id="end-confirm" class="btn-arcade bg-rose-500 text-white border-rose-800 px-5 py-2 text-sm">⏹ End & Show Scores</button>
           </div>
         </div>`);
-        $("end-cancel").onclick = closeModal;
-        $("end-confirm").onclick = () => { closeModal(); finishSession(); };
+        $("end-cancel").onclick = () => {
+          closeModal();
+          if (typeof broadcastEndPrompt === "function") broadcastEndPrompt(false);
+        };
+        $("end-confirm").onclick = () => {
+          closeModal();
+          if (typeof broadcastEndPrompt === "function") broadcastEndPrompt(false);
+          finishSession();
+        };
+        if (!fromRemote && typeof broadcastEndPrompt === "function") broadcastEndPrompt(true);
       };
+      const confirmEndGame = () => openSyncedEndModal(false);
+      window.__cardpopEndPrompt = openSyncedEndModal;
       $("btn-hdr-scores").onclick = () => { AudioEngine.click(); openLiveScores(); };
       $("btn-hdr-end").onclick = confirmEndGame;
       $("btn-remote-end").onclick = confirmEndGame;
@@ -3571,6 +3686,7 @@
         revealed: !!s.revealed,
         learning: !!s.learning,
         frozen: !!s.frozen,
+        picZoomed: !!s.picZoomed,
         lockedCount,
         totalActive: active.length,
         playerCount: state.playerCount || 20,
@@ -3606,7 +3722,10 @@
         else if (cmd === "lucky" && state.session) { if (typeof openLuckyPick === "function") openLuckyPick(); }
         else if (cmd === "reset_q" && state.session) { const b = $("btn-remote-reset-q"); if (b) b.click(); setTimeout(broadcastRoomState, 200); }
         else if (cmd === "demo" && state.session) { simScanWave(40); setTimeout(broadcastRoomState, 250); }
-        else if (cmd === "end" && state.session) { if (typeof confirmEndGame === "function") confirmEndGame(); }
+        else if (cmd === "end" && state.session) { if (typeof window.__cardpopEndPrompt === "function") window.__cardpopEndPrompt(true); }
+        else if (cmd === "end_confirm" && state.session) { closeModal(); finishSession(); }
+        else if (cmd === "end_cancel") { closeModal(); }
+        else if (cmd === "pic_zoom" && state.session) { setPicZoom(!!payload.zoom); }
         else if (cmd === "lock" && state.session && payload.card && payload.opt) {
           lockCard(Number(payload.card), String(payload.opt), true);
           broadcastRoomState();
@@ -3618,6 +3737,11 @@
       sbChannel.on("broadcast", { event: "room_state" }, ({ payload }) => {
         if (!isRemoteClient || !payload) return;
         updateMobileRemoteUI(payload);
+      });
+
+      sbChannel.on("broadcast", { event: "end_prompt" }, ({ payload }) => {
+        if (!isRemoteClient || !payload) return;
+        showMrEndModal(!!payload.open);
       });
 
       sbChannel.subscribe(status => {
@@ -3635,6 +3759,16 @@
           }
         }
       });
+    }
+
+    function showMrEndModal(open) {
+      const m = $("mr-end-modal");
+      if (m) m.classList.toggle("hidden", !open);
+    }
+
+    function broadcastEndPrompt(open) {
+      if (!sbChannel || isRemoteClient) return;
+      sbChannel.send({ type: "broadcast", event: "end_prompt", payload: { open: !!open } }).catch(() => {});
     }
 
     function sendRemoteCmd(cmd, extra = {}) {
@@ -3663,6 +3797,14 @@
       $("mr-q-meta").textContent = `Q${(p.qIdx || 0) + 1} / ${p.totalQs || 1} · ${(p.mode || "").toUpperCase()}${p.frozen ? " · FROZEN" : ""}${p.learning ? " · PAUSED" : (p.revealed ? " · REVEALED" : "")}`;
       $("mr-q-prompt").textContent = p.prompt || "";
       $("mr-lock-count").textContent = `Locked: ${p.lockedCount || 0} / ${p.totalActive || 0}`;
+      const zb = $("mr-btn-zoom");
+      if (zb) {
+        const z = !!p.picZoomed;
+        zb.textContent = z ? "🗕 Shrink Picture / 縮小圖片" : "🔍 Zoom Picture / 放大圖片";
+        zb.className = z
+          ? "mt-2 w-full btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-2.5 text-xs sm:text-sm font-zh shrink-0"
+          : "mt-2 w-full btn-arcade bg-indigo-500 text-white border-indigo-800 py-2.5 text-xs sm:text-sm font-zh shrink-0";
+      }
       if (p.counts) {
         ["A","B","C","D"].forEach(L => {
           const el = $("mr-cnt-" + L.toLowerCase());
@@ -3687,11 +3829,31 @@
       $("mr-btn-next").onclick = () => sendRemoteCmd("next");
       $("mr-btn-learn").onclick = () => sendRemoteCmd("learn");
       $("mr-btn-read").onclick = () => sendRemoteCmd("read");
-      if ($("mr-btn-freeze")) $("mr-btn-freeze").onclick = () => sendRemoteCmd("freeze");
       if ($("mr-btn-lucky")) $("mr-btn-lucky").onclick = () => sendRemoteCmd("lucky");
       if ($("mr-btn-reset-q")) $("mr-btn-reset-q").onclick = () => { scResetForNewQuestion(); sendRemoteCmd("reset_q"); };
       $("mr-btn-demo").onclick = () => sendRemoteCmd("demo");
-      $("mr-btn-end").onclick = () => sendRemoteCmd("end");
+      if ($("mr-btn-zoom")) $("mr-btn-zoom").onclick = () => {
+        const nextZ = !remoteSnap.picZoomed;
+        remoteSnap.picZoomed = nextZ;
+        const zb = $("mr-btn-zoom");
+        zb.textContent = nextZ ? "🗕 Shrink Picture / 縮小圖片" : "🔍 Zoom Picture / 放大圖片";
+        zb.className = nextZ
+          ? "mt-2 w-full btn-arcade bg-amber-400 text-slate-950 border-amber-700 py-2.5 text-xs sm:text-sm font-zh shrink-0"
+          : "mt-2 w-full btn-arcade bg-indigo-500 text-white border-indigo-800 py-2.5 text-xs sm:text-sm font-zh shrink-0";
+        sendRemoteCmd("pic_zoom", { zoom: nextZ });
+      };
+      $("mr-btn-end").onclick = () => {
+        showMrEndModal(true);
+        sendRemoteCmd("end");
+      };
+      if ($("mr-end-cancel")) $("mr-end-cancel").onclick = () => {
+        showMrEndModal(false);
+        sendRemoteCmd("end_cancel");
+      };
+      if ($("mr-end-confirm")) $("mr-end-confirm").onclick = () => {
+        showMrEndModal(false);
+        sendRemoteCmd("end_confirm");
+      };
       document.querySelectorAll(".mr-opt-btn").forEach(btn => {
         btn.onclick = () => {
           sendRemoteCmd("lock", { card: Number(sel.value), opt: btn.dataset.opt });
@@ -4056,6 +4218,73 @@
     const _remoteMatch = (location.hash || "").match(/#remote=([A-Za-z0-9]+)/);
     if (_remoteMatch) enterMobileRemoteMode(_remoteMatch[1]);
     initSupabase();
+
+    // =========================================================================
+    // 15. SPRING-ZOOM PICTURE CLUE LIGHTBOX (TWO-WAY SYNCED)
+    // =========================================================================
+    function playZoomSfx(opening) {
+      try {
+        if (!AudioEngine.enabled || !AudioEngine.ctx) return;
+        AudioEngine.unlock();
+        const t = AudioEngine.ctx.currentTime;
+        const osc = AudioEngine.ctx.createOscillator();
+        const g = AudioEngine.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(opening ? 320 : 620, t);
+        osc.frequency.exponentialRampToValueAtTime(opening ? 680 : 280, t + 0.14);
+        const vol = (state.calmMode ? 0.05 : 0.13) * (AudioEngine.sfxVol || 0.7);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        osc.connect(g); g.connect(AudioEngine.sfxBus);
+        osc.start(t); osc.stop(t + 0.17);
+      } catch (e) {}
+    }
+
+    function setPicZoom(zoom) {
+      const ov = $("pic-zoom-overlay");
+      const s = state.session;
+      if (!ov) return;
+      if (!s || !zoom) {
+        if (s) s.picZoomed = false;
+        ov.classList.add("hidden");
+        if (zoom === false) playZoomSfx(false);
+        broadcastRoomState();
+        return;
+      }
+      const q = s.questions[s.qIdx] || {};
+      const srcEl = $("q-visual-wrap");
+      $("pz-media").innerHTML = srcEl ? srcEl.innerHTML : (q.icon || "");
+      $("pz-caption").textContent = q.prompt || "";
+      s.picZoomed = true;
+      ov.classList.remove("hidden");
+      playZoomSfx(true);
+      broadcastRoomState();
+    }
+
+    if ($("q-visual-wrap")) {
+      $("q-visual-wrap").onclick = () => {
+        if (!state.session) return;
+        setPicZoom(!state.session.picZoomed);
+      };
+    }
+    if ($("pic-zoom-overlay")) {
+      $("pic-zoom-overlay").onclick = () => setPicZoom(false);
+    }
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape" && state.session && state.session.picZoomed) setPicZoom(false);
+    });
+    const _origNextQuestionZoom = nextQuestion;
+    nextQuestion = function() {
+      if (state.session && state.session.picZoomed) setPicZoom(false);
+      _origNextQuestionZoom();
+    };
+    const _origFinishZoom = finishSession;
+    finishSession = function() {
+      const ov = $("pic-zoom-overlay");
+      if (ov) ov.classList.add("hidden");
+      if (state.session) state.session.picZoomed = false;
+      _origFinishZoom();
+    };
 
   </script>
 </body>
