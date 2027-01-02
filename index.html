@@ -747,6 +747,67 @@
       .m-tile-pts { font-size: 12px !important; }
     }
 
+
+    /* === LAYOUT-ONLY DESIGNER POLISH === */
+    #view-hub {
+      justify-content: center !important;
+    }
+    #hub-mascot-parade {
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,0.45));
+    }
+    @media (max-height: 660px) {
+      #view-hub { justify-content: center !important; padding: 4px 12px !important; }
+      #view-hub > div { gap: 6px !important; }
+      #view-hub .title-float { max-width: 390px !important; }
+      #hub-peeker-left svg, #hub-peeker-right svg { width: 52px !important; height: 52px !important; }
+      #hub-mascot-parade { margin-top: 0 !important; gap: 4px !important; }
+      #hub-mascot-parade svg { width: 28px !important; height: 28px !important; }
+      #view-hub .panel-glass { padding: 8px 14px !important; }
+      #nav-decks, #nav-cards, #nav-mascots { padding-top: 8px !important; padding-bottom: 8px !important; }
+    }
+    @media (min-height: 661px) {
+      #view-hub { justify-content: center !important; padding: 12px 18px !important; }
+      #view-hub > div { gap: 12px !important; }
+      #view-hub .title-float { max-width: 540px !important; }
+      #hub-peeker-left svg, #hub-peeker-right svg { width: 76px !important; height: 76px !important; }
+      #hub-mascot-parade svg { width: 46px !important; height: 46px !important; }
+    }
+
+    /* Bigger, back-row-readable centered horizontal player tiles inside expanded panel */
+    .m-tile {
+      height: auto !important;
+      min-height: 44px !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      padding: 3px 6px !important;
+    }
+    .m-tile-avatar { width: 36px !important; height: 36px !important; }
+    .m-tile-avatar svg { width: 36px !important; height: 36px !important; }
+    .m-tile-num { font-size: 14px !important; line-height: 1.05 !important; }
+    .m-tile-pts { font-size: 11px !important; line-height: 1.05 !important; }
+    @media (min-height: 760px) {
+      .m-tile { min-height: 54px !important; gap: 10px !important; }
+      .m-tile-avatar { width: 44px !important; height: 44px !important; }
+      .m-tile-avatar svg { width: 44px !important; height: 44px !important; }
+      .m-tile-num { font-size: 16px !important; }
+      .m-tile-pts { font-size: 12px !important; }
+    }
+    /* Compact Team Mode badges: vertical stack so #01 & score NEVER clip inside narrow team boxes! */
+    .m-tile-compact {
+      flex-direction: column !important;
+      justify-content: center !important;
+      align-items: center !important;
+      height: auto !important;
+      min-height: 44px !important;
+      gap: 1px !important;
+      padding: 2px 2px !important;
+    }
+    .m-tile-compact .m-tile-avatar { width: 26px !important; height: 26px !important; }
+    .m-tile-compact .m-tile-avatar svg { width: 26px !important; height: 26px !important; }
+    .m-tile-compact .m-tile-info { align-items: center !important; }
+    .m-tile-compact .m-tile-num { font-size: 10px !important; line-height: 1.05 !important; }
+    .m-tile-compact .m-tile-pts { font-size: 8px !important; line-height: 1.05 !important; }
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -814,10 +875,6 @@
       <section id="view-hub" class="w-full h-full flex flex-col items-center justify-center p-3 sm:p-5 overflow-y-auto scroll-clean">
                 <!-- Floating Side-Margin Arcade Props (Wide Screens Only, fills fullscreen dead space!) -->
         <div id="hub-side-props" class="hidden xl:block pointer-events-none" aria-hidden="true">
-          <div id="hub-prop-l1" class="hub-side-prop" style="left:2.8%; top:24%; animation-delay:-0.4s;"></div>
-          <div id="hub-prop-l2" class="hub-side-prop" style="left:4.2%; top:56%; animation-delay:-1.8s;"></div>
-          <div id="hub-prop-r1" class="hub-side-prop" style="right:2.8%; top:22%; animation-delay:-1.1s;"></div>
-          <div id="hub-prop-r2" class="hub-side-prop" style="right:4.2%; top:54%; animation-delay:-2.5s;"></div>
           <div class="hub-side-prop font-num font-black text-4xl text-rose-400/55" style="left:7.5%; top:40%; animation-delay:-0.9s;">△</div>
           <div class="hub-side-prop font-num font-black text-4xl text-cyan-300/55" style="right:7.5%; top:38%; animation-delay:-2.0s;">◇</div>
           <div class="hub-side-prop font-num font-black text-3xl text-amber-300/55" style="left:6.8%; bottom:18%; animation-delay:-1.4s;">○</div>
@@ -864,6 +921,7 @@
             <p class="-mt-1 text-sm sm:text-lg font-extrabold tracking-widest uppercase text-amber-200 drop-shadow-[0_2px_0_#141438]">
               Flip it. Lock it. Win it!
             </p>
+            <div class="mt-0.5 text-xs sm:text-sm font-extrabold tracking-wide text-amber-200 inline-block bg-slate-950/55 border border-amber-300/40 rounded-full px-3 py-0.5 mt-1 shadow">Made by Teacher Mikee</div>
             <p id="hub-subtitle" class="text-xs sm:text-sm text-cyan-100/95 mt-0.5 font-zh font-bold"></p>
           </div>
 
@@ -1022,7 +1080,7 @@
           <div id="team-scores-bar" class="hidden grid grid-cols-4 gap-1.5 shrink-0"></div>
 
           <!-- Main Bright Question Card (Side-by-Side Picture + Question, ALWAYS spacious!) -->
-          <div id="question-card" class="relative flex-1 bg-[#fffdf7] text-[#16183a] border-4 border-[#12142f] rounded-3xl shadow-2xl flex flex-col p-2.5 sm:p-4 min-h-0 min-w-0 overflow-hidden">
+          <div id="question-card" class="relative flex-1 bg-[#fffdf7] text-[#16183a] border-4 border-[#12142f] rounded-3xl shadow-2xl flex flex-col p-2.5 sm:p-3.5 min-w-0 overflow-hidden" style="min-height:112px; max-height:36vh;">
             <div id="q-split-wrap" class="flex-1 min-h-0 w-full flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-5 overflow-hidden">
               <div id="q-visual-wrap" title="Tap to zoom picture / 點擊放大圖片" class="sm:w-[24%] h-full max-h-[38%] sm:max-h-full w-full flex items-center justify-center rounded-2xl bg-indigo-50 border-indigo-200/80 p-1.5 overflow-hidden shrink-0" style="border-width:3px;"></div>
               <div class="sm:flex-1 min-w-0 min-h-0 h-full w-full flex items-center justify-center px-2 sm:px-4">
@@ -1039,7 +1097,7 @@
         <div id="options-grid" class="grid grid-cols-2 gap-2 sm:gap-3 min-h-0"></div>
 
         <!-- Adaptive 40-Mascot Lock Strip -->
-        <div class="bg-slate-950/70 border-2 border-indigo-400/35 rounded-2xl p-1.5 sm:p-2 min-w-0">
+        <div class="bg-slate-950/70 border-2 border-indigo-400/35 rounded-2xl p-1.5 sm:p-2 min-w-0 shrink-0 flex flex-col" style="max-height:34vh;">
           <div class="flex items-center justify-between px-1 mb-1 text-[11px] sm:text-xs font-bold gap-2">
             <span class="text-cyan-300 font-zh truncate" data-i18n="lockedStripTitle"></span>
             <div class="flex items-center gap-2 shrink-0">
@@ -1047,7 +1105,7 @@
               <span id="live-locked-count" class="font-num text-emerald-300">0 / 40</span>
             </div>
           </div>
-          <div id="mascot-strip"></div>
+          <div id="mascot-strip" class="min-h-0 overflow-y-auto scroll-clean"></div>
         </div>
       </section>
 
@@ -2140,10 +2198,6 @@
       const pl = $("hub-peeker-left"); const pr = $("hub-peeker-right");
       if (pl) pl.innerHTML = mascotSVG(1, 68);
       if (pr) pr.innerHTML = mascotSVG(2, 68);
-      if ($("hub-prop-l1")) $("hub-prop-l1").innerHTML = mascotSVG(7, 68);
-      if ($("hub-prop-l2")) $("hub-prop-l2").innerHTML = mascotSVG(12, 62);
-      if ($("hub-prop-r1")) $("hub-prop-r1").innerHTML = mascotSVG(18, 68);
-      if ($("hub-prop-r2")) $("hub-prop-r2").innerHTML = mascotSVG(25, 62);
       const parade = $("hub-mascot-parade");
       parade.innerHTML = [1,2,3,4,5,6,7,8,9,10,11,12].map(n =>
         `<div class="mascot-bob parade-pop" data-mn="${n}" style="animation-delay:${-n*0.2}s" title="Tap me! #${String(n).padStart(2,'0')}">${mascotSVG(n, 42)}</div>`
@@ -2775,10 +2829,17 @@
         }).join("");
       } else {
         strip.style.display = "grid";
-        strip.style.gridTemplateColumns = students.length <= 10
-          ? `repeat(${Math.max(1, students.length)}, minmax(0, 1fr))`
-          : "";
-        strip.style.gap = "6px";
+        const n = students.length;
+        const dynCols = n <= 6 ? Math.max(1, n)
+          : n <= 10 ? n
+          : n <= 12 ? 6
+          : n <= 15 ? 5
+          : n <= 18 ? 6
+          : n <= 20 ? 10
+          : n <= 24 ? 8
+          : 10;
+        strip.style.gridTemplateColumns = `repeat(${dynCols}, minmax(0, 1fr))`;
+        strip.style.gap = "7px";
         strip.innerHTML = students.map(st => renderTile(st, false)).join("");
       }
     }
@@ -4357,6 +4418,33 @@
     const _remoteMatch = (location.hash || "").match(/#remote=([A-Za-z0-9]+)/);
     if (_remoteMatch) enterMobileRemoteMode(_remoteMatch[1]);
     initSupabase();
+
+    // Update ultra-clean tiny footer with active mode + round during live games
+    function updateAppFooter() {
+      const f = $("app-footer");
+      if (!f) return;
+      if (state.view === "live" && state.session) {
+        const s = state.session;
+        const mLbl = s.mode === "boss" ? "BOSS BATTLE" : s.mode === "team" ? "TEAM MODE" : "INDIVIDUAL";
+        f.textContent = `${mLbl} · Round ${s.qIdx + 1} / ${s.questions.length} · CardPop`;
+      } else {
+        f.textContent = "CardPop · Made by Teacher Mikee";
+      }
+    }
+    const _origSwitchViewFooter = switchView;
+    switchView = function(v) {
+      _origSwitchViewFooter(v);
+      const sp = $("hub-side-props");
+      if (sp) sp.style.display = (v === "hub") ? "" : "none";
+      updateAppFooter();
+    };
+    const _origLoadQuestionFooter = loadQuestion;
+    loadQuestion = function() {
+      _origLoadQuestionFooter();
+      updateAppFooter();
+    };
+    updateAppFooter();
+
 
     // =========================================================================
     // 15. SPRING-ZOOM PICTURE CLUE LIGHTBOX (TWO-WAY SYNCED)
