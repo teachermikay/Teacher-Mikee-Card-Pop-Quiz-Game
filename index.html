@@ -1237,8 +1237,11 @@
             <!-- Question Editor + List -->
             <div class="lg:col-span-2 panel-glass rounded-2xl p-3 flex flex-col gap-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <input id="deck-title-input" class="bg-slate-900 border-2 border-indigo-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-white flex-1 min-w-[180px]" placeholder="Deck title..." />
-                <button id="btn-add-question" class="btn-arcade bg-pink-500 text-white border-pink-800 px-3 py-1.5 text-xs font-zh">+ <span data-i18n="addQuestion"></span></button>
+                <input id="deck-title-input" class="bg-slate-900 border-2 border-indigo-400/50 rounded-xl px-3 py-1.5 text-sm font-bold text-white flex-1 min-w-[160px]" placeholder="Deck title..." />
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button id="btn-delete-deck" class="btn-arcade bg-rose-500/90 hover:bg-rose-500 text-white border-rose-800 px-2.5 py-1.5 text-xs font-zh" title="Delete this question set / 刪除題庫">🗑 Delete Deck</button>
+                  <button id="btn-add-question" class="btn-arcade bg-pink-500 text-white border-pink-800 px-3 py-1.5 text-xs font-zh">+ <span data-i18n="addQuestion"></span></button>
+                </div>
               </div>
               <div id="question-editor-list" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto scroll-clean pr-1"></div>
             </div>
@@ -1519,7 +1522,7 @@
       remoteBtn: { en: "Remote", zh: "遙控器" },
       lockedStripTitle: { en: "HOLD UP YOUR CARD · LOCKED IN", zh: "請舉起你的卡片 · 已鎖定" },
       miniReport: { en: "Class Accuracy Mini Report", zh: "班級答題正確率報告" },
-      deckNote: { en: "Unlimited English questions · Local demo ready for Supabase sync", zh: "無限英文題目 · 本機示範版，之後可接 Supabase" },
+      deckNote: { en: "Unlimited English questions · Auto-saved & cloud-synced · Paste, drop, or upload images", zh: "無限英文題目 · 自動儲存並雲端同步 · 支援貼上／拖放／上傳圖片" },
       classNote: { en: "Same 40 cards work for every class · Zero reprinting", zh: "同一套 40 張卡片適用所有班級" },
       printNote: { en: "A4 auto-fit · Mascot + Card # safely outside marker border", zh: "A4 自動縮放列印 · 吉祥物與編號不干擾掃描" },
       newDeck: { en: "New Deck", zh: "新增題庫" },
@@ -3499,7 +3502,41 @@
     // =========================================================================
     // 9. DECK STUDIO (EDIT / IMPORT JSON & CSV / PRE-IMPORT PREVIEW)
     // =========================================================================
-    function renderDeckStudio() {
+    function compressQuestionImage(file, maxDim = 800) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Read failed"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image"));
+          img.onload = () => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, w);
+            canvas.height = Math.max(1, h);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            let out = "";
+            try {
+              out = canvas.toDataURL("image/webp", 0.8);
+              if (!out.startsWith("data:image/webp")) out = canvas.toDataURL("image/jpeg", 0.82);
+            } catch (_) {
+              out = canvas.toDataURL("image/jpeg", 0.82);
+            }
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderDeckStudio(focusIdx = -1) {
       const list = $("deck-list");
       list.innerHTML = state.decks.map(d => {
         const active = d.id === state.selectedDeckEditorId;
@@ -3513,48 +3550,184 @@
       });
 
       const deck = state.decks.find(d => d.id === state.selectedDeckEditorId) || state.decks[0];
+      if (!deck) return;
+      state.selectedDeckEditorId = deck.id;
       $("deck-title-input").value = deck.title;
-      $("deck-title-input").oninput = e => { deck.title = e.target.value; saveState(); };
+      $("deck-title-input").oninput = e => {
+        deck.title = e.target.value;
+        const activeBtnTitle = document.querySelector(`.deck-item-btn[data-id="${deck.id}"] .font-bold`);
+        if (activeBtnTitle) activeBtnTitle.textContent = deck.title || "Untitled Deck";
+        saveState();
+      };
 
+      const total = deck.questions.length;
       $("question-editor-list").innerHTML = deck.questions.map((q, i) => `
-        <div class="bg-slate-900/80 border-2 border-indigo-400/30 rounded-2xl p-2.5 flex flex-col gap-2">
-          <div class="flex items-center gap-2">
-            <span class="font-num text-xs font-bold bg-amber-400 text-slate-950 rounded-full px-2 py-0.5">Q${i+1}</span>
-            <input data-i="${i}" data-f="icon" value="${q.icon || '⭐'}" class="q-edit w-12 text-center bg-slate-800 border border-indigo-400/40 rounded-lg py-1 text-base" title="Emoji/Icon" />
-            <input data-i="${i}" data-f="prompt" value="${q.prompt.replace(/"/g,'&quot;')}" class="q-edit flex-1 bg-slate-800 border border-indigo-400/40 rounded-lg px-2.5 py-1 text-sm font-quiz text-white" />
-            <button data-i="${i}" class="q-del btn-arcade bg-rose-500 text-white px-2 py-1 text-[10px]">✕</button>
+        <div class="q-card bg-slate-900/80 border-2 border-indigo-400/30 rounded-2xl p-2.5 flex flex-col gap-2 transition-shadow" data-qidx="${i}">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span class="font-num text-xs font-bold bg-amber-400 text-slate-950 rounded-full px-2 py-0.5 shrink-0">Q${i+1}</span>
+            <input data-i="${i}" data-f="icon" value="${(q.icon || '⭐').replace(/"/g,'&quot;')}" class="q-edit w-11 text-center bg-slate-800 border border-indigo-400/40 rounded-lg py-1 text-base shrink-0" title="Emoji / Icon fallback" />
+            <input data-i="${i}" data-f="prompt" value="${(q.prompt || '').replace(/"/g,'&quot;')}" class="q-edit q-prompt-input flex-1 min-w-0 bg-slate-800 border border-indigo-400/40 rounded-lg px-2.5 py-1 text-sm font-quiz text-white" placeholder="Type your question..." />
+            <div class="flex items-center gap-1 shrink-0">
+              <button data-i="${i}" class="q-up btn-arcade bg-slate-700 hover:bg-slate-600 text-white border-slate-900 px-1.5 py-1 text-[10px] leading-none disabled:opacity-35 disabled:cursor-not-allowed" title="Move Up / 上移" ${i === 0 ? 'disabled' : ''}>▲</button>
+              <button data-i="${i}" class="q-down btn-arcade bg-slate-700 hover:bg-slate-600 text-white border-slate-900 px-1.5 py-1 text-[10px] leading-none disabled:opacity-35 disabled:cursor-not-allowed" title="Move Down / 下移" ${i === total - 1 ? 'disabled' : ''}>▼</button>
+              <button data-i="${i}" class="q-del btn-arcade bg-rose-500 text-white border-rose-800 px-2 py-1 text-[10px] leading-none" title="Delete Question / 刪除題目">✕</button>
+            </div>
           </div>
+
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
             ${["a","b","c","d"].map(k => `<input data-i="${i}" data-f="${k}" value="${(q[k]||'').replace(/"/g,'&quot;')}" placeholder="${k.toUpperCase()}" class="q-edit bg-slate-800 border border-indigo-400/30 rounded-lg px-2 py-1 font-quiz text-white" />`).join("")}
           </div>
-          <div class="flex items-center gap-3 text-xs">
-            <label class="text-emerald-300 font-bold">Correct:
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <label class="text-emerald-300 font-bold shrink-0">Correct:
               <select data-i="${i}" data-f="correct" class="q-edit bg-slate-800 border border-emerald-400/40 rounded px-1.5 py-0.5 ml-1 text-white">
                 ${["A","B","C","D"].map(k => `<option ${q.correct===k?'selected':''}>${k}</option>`).join("")}
               </select>
             </label>
-            <label class="text-amber-300 font-bold">Timer:
-              <select data-i="${i}" data-f="timer" class="q-edit bg-slate-800 border border-amber-400/40 rounded px-1.5 py-0.5 ml-1 text-white">
-                ${[0,15,30,45,60].map(sec => `<option value="${sec}" ${Number(q.timer)===sec?'selected':''}>${sec===0?'Off':sec+'s'}</option>`).join("")}
-              </select>
-            </label>
+
+            <!-- Image Upload / Drag & Drop / Ctrl+V Paste / URL Slot -->
+            <div class="q-img-zone flex-1 min-w-[200px] flex flex-wrap items-center justify-end gap-1.5 bg-slate-950/55 border border-dashed border-cyan-400/40 rounded-xl px-2 py-1" data-i="${i}">
+              ${q.image
+                ? `<div class="relative shrink-0 flex items-center gap-1.5">
+                     <img src="${q.image}" class="w-9 h-9 object-contain rounded-lg bg-white/95 border border-indigo-300/60" alt="Q${i+1} preview" />
+                     <button data-i="${i}" class="q-img-clear btn-arcade bg-rose-500/90 text-white border-rose-800 px-1.5 py-0.5 text-[10px] leading-none" title="Remove image / 移除圖片">× Clear</button>
+                   </div>`
+                : `<span class="text-[10px] text-cyan-200/80 font-zh">Drop or Ctrl+V image / 拖放或貼上圖片</span>`
+              }
+              <label class="btn-arcade bg-cyan-500 hover:bg-cyan-400 text-slate-950 border-cyan-800 px-2 py-0.5 text-[10px] cursor-pointer leading-tight shrink-0">
+                📷 Upload
+                <input type="file" accept="image/*" data-i="${i}" class="q-img-file hidden" />
+              </label>
+              <input data-i="${i}" data-f="image" value="${q.image && !q.image.startsWith('data:') ? q.image.replace(/"/g,'&quot;') : ''}" placeholder="or image URL..." class="q-edit w-28 sm:w-36 bg-slate-800/90 border border-indigo-400/30 rounded-lg px-2 py-0.5 text-[10px] text-white" title="Paste an image URL (optional)" />
+            </div>
           </div>
         </div>
       `).join("");
+
+      const saveImageFile = async (idx, file) => {
+        if (!file || !file.type.startsWith("image/")) {
+          showToast("Please choose an image file.", "bg-amber-300 text-slate-950");
+          return;
+        }
+        try {
+          const dataUrl = await compressQuestionImage(file, 800);
+          deck.questions[idx].image = dataUrl;
+          saveState();
+          renderDeckStudio(idx);
+          showToast(`Q${idx + 1} image saved!`, "bg-emerald-400 text-slate-950");
+        } catch (err) {
+          showToast("Could not load that image.", "bg-rose-400 text-white");
+        }
+      };
 
       document.querySelectorAll(".q-edit").forEach(inp => {
         inp.addEventListener("change", () => {
           const idx = Number(inp.dataset.i);
           const f = inp.dataset.f;
-          deck.questions[idx][f] = f === "timer" ? Number(inp.value) : inp.value;
+          const val = inp.value.trim();
+          deck.questions[idx][f] = f === "timer" ? Number(val) : inp.value;
           saveState();
+          if (f === "image") renderDeckStudio(idx);
         });
       });
-      document.querySelectorAll(".q-del").forEach(btn => {
-        btn.onclick = () => { deck.questions.splice(Number(btn.dataset.i), 1); saveState(); renderDeckStudio(); };
-      });
-    }
 
+      document.querySelectorAll(".q-img-file").forEach(inp => {
+        inp.onchange = e => {
+          const file = e.target.files && e.target.files[0];
+          if (file) saveImageFile(Number(inp.dataset.i), file);
+        };
+      });
+
+      document.querySelectorAll(".q-img-clear").forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.i);
+          deck.questions[idx].image = "";
+          saveState();
+          renderDeckStudio(idx);
+          showToast(`Q${idx + 1} image cleared`, "bg-slate-700 text-white");
+        };
+      });
+
+      // Drag & Drop + Ctrl+V Paste anywhere on a question card
+      document.querySelectorAll(".q-card").forEach(card => {
+        const idx = Number(card.dataset.qidx);
+        card.addEventListener("dragover", e => {
+          e.preventDefault();
+          card.classList.add("border-cyan-300", "bg-cyan-500/10");
+        });
+        card.addEventListener("dragleave", () => {
+          card.classList.remove("border-cyan-300", "bg-cyan-500/10");
+        });
+        card.addEventListener("drop", e => {
+          e.preventDefault();
+          card.classList.remove("border-cyan-300", "bg-cyan-500/10");
+          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (file) saveImageFile(idx, file);
+        });
+        card.addEventListener("paste", e => {
+          const items = (e.clipboardData && e.clipboardData.items) || [];
+          for (const item of items) {
+            if (item.type && item.type.startsWith("image/")) {
+              e.preventDefault();
+              const file = item.getAsFile();
+              if (file) saveImageFile(idx, file);
+              return;
+            }
+          }
+        });
+      });
+
+      document.querySelectorAll(".q-up").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          if (i <= 0) return;
+          const tmp = deck.questions[i - 1];
+          deck.questions[i - 1] = deck.questions[i];
+          deck.questions[i] = tmp;
+          saveState();
+          renderDeckStudio(i - 1);
+        };
+      });
+
+      document.querySelectorAll(".q-down").forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.i);
+          if (i >= deck.questions.length - 1) return;
+          const tmp = deck.questions[i + 1];
+          deck.questions[i + 1] = deck.questions[i];
+          deck.questions[i] = tmp;
+          saveState();
+          renderDeckStudio(i + 1);
+        };
+      });
+
+      document.querySelectorAll(".q-del").forEach(btn => {
+        btn.onclick = () => {
+          deck.questions.splice(Number(btn.dataset.i), 1);
+          saveState();
+          renderDeckStudio();
+        };
+      });
+
+      // Auto-scroll, highlight & focus newly added or moved card
+      if (focusIdx >= 0 && focusIdx < deck.questions.length) {
+        requestAnimationFrame(() => {
+          const card = document.querySelector(`.q-card[data-qidx="${focusIdx}"]`);
+          if (card) {
+            card.scrollIntoView({ behavior: "smooth", block: "center" });
+            card.classList.add("ring-2", "ring-cyan-300", "shadow-[0_0_16px_rgba(34,211,238,0.45)]");
+            const pInp = card.querySelector(".q-prompt-input");
+            if (pInp) {
+              pInp.focus();
+              if (pInp.value === "Which one is...?") pInp.select();
+            }
+            setTimeout(() => {
+              card.classList.remove("ring-2", "ring-cyan-300", "shadow-[0_0_16px_rgba(34,211,238,0.45)]");
+            }, 1400);
+          }
+        });
+      }
+    }
     function downloadText(filename, text, mime) {
       const blob = new Blob([text], { type: mime });
       const a = document.createElement("a");
@@ -3814,8 +3987,40 @@
       };
       $("btn-add-question").onclick = () => {
         const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
+        if (!deck) return;
         deck.questions.push({ id: "q-" + Date.now(), prompt: "Which one is...?", icon: "❓", image: "", a: "Option A", b: "Option B", c: "Option C", d: "Option D", correct: "A", timer: 30 });
-        saveState(); renderDeckStudio();
+        saveState();
+        renderDeckStudio(deck.questions.length - 1);
+      };
+      $("btn-delete-deck").onclick = () => {
+        if (state.decks.length <= 1) {
+          showToast("Keep at least 1 deck so you can play!", "bg-amber-300 text-slate-950");
+          return;
+        }
+        const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
+        if (!deck) return;
+        AudioEngine.click();
+        openModal(`<div class="text-center py-2">
+          <div class="font-title text-xl text-rose-300 mb-2">Delete Question Set? / 確定刪除題庫？</div>
+          <p class="text-sm text-indigo-100 mb-4">Delete <b>${deck.title.replace(/</g,'&lt;')}</b> (${deck.questions.length} questions)? This cannot be undone.</p>
+          <div class="flex justify-center gap-3">
+            <button id="del-deck-cancel" class="btn-arcade bg-slate-700 text-white px-4 py-2 text-sm">Cancel</button>
+            <button id="del-deck-confirm" class="btn-arcade bg-rose-500 text-white border-rose-800 px-5 py-2 text-sm">🗑 Delete Deck</button>
+          </div>
+        </div>`);
+        $("del-deck-cancel").onclick = closeModal;
+        $("del-deck-confirm").onclick = () => {
+          closeModal();
+          const idx = state.decks.findIndex(d => d.id === deck.id);
+          if (idx >= 0) state.decks.splice(idx, 1);
+          const fallback = state.decks[0];
+          state.selectedDeckEditorId = fallback.id;
+          if (state.selectedDeckId === deck.id) state.selectedDeckId = fallback.id;
+          saveState();
+          renderDeckStudio();
+          if (typeof renderHub === "function") renderHub();
+          showToast("Question set deleted", "bg-rose-400 text-slate-950");
+        };
       };
       $("btn-export-json").onclick = () => {
         const deck = state.decks.find(d => d.id === state.selectedDeckEditorId);
