@@ -385,7 +385,6 @@
     @media (max-width: 640px) {
       #mascot-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
     }
-    #mascot-strip .m-tile svg { width: 38px; height: 38px; }
     #mascot-strip .m-tile .font-num { font-size: 11px !important; line-height: 1.1; }
 
     .pulse-glow { animation: pGlow 1.8s ease-in-out infinite; }
@@ -402,9 +401,26 @@
       #options-grid { gap: 6px; }
       #options-grid .btn-opt { min-height: 42px !important; padding-top: 4px; padding-bottom: 4px; border-bottom-width: 5px; }
       #boss-arena-bar, #team-scores-bar > div { padding-top: 2px; padding-bottom: 2px; }
-      #mascot-strip { gap: 3px; }
-      #mascot-strip svg { max-height: 22px; max-width: 22px; }
+      #mascot-strip { gap: 4px; }
+      .m-tile { min-height: 40px; padding: 2px 5px 2px 3px !important; }
+      .m-tile-avatar { width: 34px; height: 34px; }
+      .m-tile-avatar svg { width: 34px !important; height: 34px !important; }
+      .m-tile-num { font-size: 12px; }
+      .m-tile-pts { font-size: 10px; }
+      /* Short-laptop Hub vertical fit (prevents logo & bottom mascot clipping) */
+      #view-hub { padding-top: 4px !important; padding-bottom: 4px !important; }
+      #view-hub .title-float { max-width: 290px !important; }
+      #hub-peeker-left svg, #hub-peeker-right svg { width: 44px !important; height: 44px !important; }
+      #hub-mascot-parade { margin-top: 6px !important; gap: 4px !important; }
+      #hub-mascot-parade svg { width: 30px !important; height: 30px !important; }
       #app-footer { padding-top: 2px; padding-bottom: 2px; font-size: 9px; }
+    }
+    @media (min-height: 820px) {
+      .m-tile { min-height: 54px; }
+      .m-tile-avatar { width: 46px; height: 46px; }
+      .m-tile-avatar svg { width: 46px !important; height: 46px !important; }
+      .m-tile-num { font-size: 15px; }
+      .m-tile-pts { font-size: 12px; }
     }
     @media (min-height: 820px) {
       #options-grid .btn-opt { min-height: 76px; padding: 12px 22px; }
@@ -618,21 +634,32 @@
     }
     .m-tile {
       position: relative;
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+      gap: 6px;
       overflow: hidden;
-      padding: 2px 1px 0 1px !important;
-      border-radius: 10px;
+      padding: 3px 6px 3px 4px !important;
+      border-radius: 11px;
+      min-height: 46px;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .m-tile svg { width: 100% !important; height: auto !important; max-width: 48px; max-height: 48px; display: block; }
-    .m-tile-compact svg { max-width: 34px; max-height: 34px; }
-    .m-tile-bar {
-      width: 100%;
-      background: rgba(9, 11, 30, 0.82);
-      display: flex; align-items: center; justify-content: center; gap: 3px;
-      padding: 1px 2px; margin-top: 1px;
-      font-family: 'Fredoka', sans-serif; font-weight: 800; line-height: 1.15;
+    .m-tile-avatar {
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      width: 40px; height: 40px;
     }
+    .m-tile-avatar svg { width: 40px !important; height: 40px !important; display: block; }
+    .m-tile-compact { min-height: 36px; gap: 4px; padding: 2px 4px !important; }
+    .m-tile-compact .m-tile-avatar { width: 28px; height: 28px; }
+    .m-tile-compact .m-tile-avatar svg { width: 28px !important; height: 28px !important; }
+    .m-tile-info {
+      min-width: 0; flex: 1;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center;
+      font-family: 'Fredoka', sans-serif; line-height: 1.05;
+    }
+    .m-tile-num { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; }
+    .m-tile-pts { font-size: 11px; font-weight: 700; color: #fcd34d; white-space: nowrap; margin-top: 1px; }
+    .m-tile-compact .m-tile-num { font-size: 10px; }
+    .m-tile-compact .m-tile-pts { font-size: 9px; }
 
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2603,11 +2630,14 @@
           badgeCls = "bg-cyan-300 text-slate-950";
           anim = "mascot-pop"; badge = "🔒";
         } else { anim = "mascot-bob"; }
+        const ptsVal = s.scores[st.card] || 0;
+        const ptsText = isAbs ? 'ABS' : (ptsVal > 0 ? `${ptsVal} pts` : (lk && !s.revealed ? 'LOCKED' : '0 pts'));
+        const ptsCls = isAbs ? 'text-slate-400' : (ptsVal > 0 ? 'text-amber-300' : (lk && !s.revealed ? 'text-cyan-300' : 'text-indigo-200/70'));
         return `<div class="m-tile ${compact ? 'm-tile-compact' : ''} border-2 ${ring} ${bgTint} ${anim}" title="#${String(st.card).padStart(2,'0')}">
-          <div class="w-[84%] flex-1 flex items-center justify-center leading-none">${mascotSVG(st.card, compact ? 34 : 48)}</div>
-          <div class="m-tile-bar">
-            <span class="text-[10px] sm:text-xs text-white">#${String(st.card).padStart(2,'0')}</span>
-            ${(s.scores[st.card]||0) > 0 ? `<span class="text-[10px] sm:text-xs text-amber-300">·${s.scores[st.card]}</span>` : ""}
+          <div class="m-tile-avatar">${mascotSVG(st.card, compact ? 28 : 42)}</div>
+          <div class="m-tile-info">
+            <span class="m-tile-num">#${String(st.card).padStart(2,'0')}</span>
+            <span class="m-tile-pts ${ptsCls}">${ptsText}</span>
           </div>
           ${badge ? `<span class="absolute top-0.5 right-0.5 text-[9px] font-extrabold leading-none ${badgeCls} rounded-full w-4 h-4 flex items-center justify-center shadow">${badge}</span>` : ""}
           ${(s.streaks[st.card]||0) >= 2 ? `<span class="absolute top-0.5 left-0.5 text-[8px] leading-none bg-orange-500 text-white rounded-full px-1 font-num font-bold">🔥${s.streaks[st.card]}</span>` : ""}
